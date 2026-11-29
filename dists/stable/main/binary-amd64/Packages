@@ -1,17 +1,17 @@
 Package: wispr-flow
-Version: 1.6.1631-1.0.35
+Version: 1.6.1655-1.0.35
 Architecture: amd64
 Maintainer: Wispr Flow Linux (unofficial)
-Installed-Size: 699880
+Installed-Size: 700072
 Depends: wl-clipboard, pulseaudio-utils, playerctl
 Recommends: xclip, xsel
 Priority: optional
 Section: utils
-Filename: pool/main/w/wispr-flow/wispr-flow_1.6.1631-1.0.35_amd64.deb
-Size: 313428618
-SHA256: 157335bf038ef5bc26a7781563372b5a07df5be07d19c48f5bdcb4ae2a187813
-SHA1: 48d607f413dfc2cb0ae4ea70efa112aea5d3778b
-MD5sum: b76e7ee13c46023c6588f51fe8647539
+Filename: pool/main/w/wispr-flow/wispr-flow_1.6.1655-1.0.35_amd64.deb
+Size: 313454284
+SHA256: 02d1fa997b2fbefb73e0cad848eca5c2636e08f155c548b37a56fe26c9b8b6af
+SHA1: abde7a81495603954820b553f68786f24e5e2833
+MD5sum: 6fb84e5c3cac24d43951ba5c21b2fc49
 Description: Wispr Flow voice dictation for Linux (unofficial build)
  Unofficial repackaging of the Wispr Flow voice-dictation app for Linux, with
  a clean-room Rust helper providing text injection, active-app detection, and
