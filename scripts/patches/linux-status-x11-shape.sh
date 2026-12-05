@@ -128,7 +128,7 @@ edits.append((visible, f'({create["F"]}||{GATE})' + visible.group(0)[len(create[
 # 1297 combines validation with the Windows predicate and has a fallback.
 old = r'if\(' + F + r'\)\{if\(!' + J + r'\.applyReport\('
 new = (r'if\(' + F + r'&&' + J + r'\.applyReport\('
-	r'(?P<sender>' + ID + r'),(?P<report>' + ID + r')\)\)'
+	r'(?P<sender>' + ID + r'),(?P<report>' + ID + r')(?:,null!==' + ID + r')?\)\)'
 	r'\(0,' + ID + r'\.' + ID + r'\)\(' + ID + r',(?P=report)\.shapeRects\),'
 	r'\(0,' + ID + r'\.' + ID + r'\)\(' + ID + r',(?P=report)\.rects\);else if\('
 	+ F + r'\)')

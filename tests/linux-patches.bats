@@ -1834,6 +1834,22 @@ status_shape_1297() {
 	assert_idempotent "$PATCH_DIR/linux-status-x11-shape.sh" "$FIX"
 }
 
+@test "status-x11-shape: preserves the third report argument and fallback" {
+	status_shape_1297 | sed 's/j.applyReport(e,t)/j.applyReport(e,t,null!==he)/' > "$FIX"
+	run bash "$PATCH_DIR/linux-status-x11-shape.sh" "$FIX"
+	[[ $status -eq 0 ]]
+	grep -qF 'if((M.H8||globalThis.__wisprLinuxX11StatusShape)&&j.applyReport(e,t,null!==he))' "$FIX"
+	grep -qF 'else if(M.H8||globalThis.__wisprLinuxX11StatusShape/*WISPR_X11_REPORT_FALLBACK*/)' "$FIX"
+}
+
+@test "status-x11-shape: rejects an unknown third report argument" {
+	status_shape_1297 | sed 's/j.applyReport(e,t)/j.applyReport(e,t,null===he)/' > "$FIX"
+	cp "$FIX" "$TEST_TMP/before"
+	run bash "$PATCH_DIR/linux-status-x11-shape.sh" "$FIX"
+	[[ $status -eq 1 ]]
+	cmp -s "$FIX" "$TEST_TMP/before"
+}
+
 @test "status-x11-shape: rejects a changed 1297 fallback before writing" {
 	status_shape_1297 | sed 's/else if(M.H8)return/else if(M.other)return/' > "$FIX"
 	cp "$FIX" "$TEST_TMP/before"
