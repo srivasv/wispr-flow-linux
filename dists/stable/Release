@@ -1,28 +1,28 @@
 Origin: wispr-flow-linux
 Label: Wispr Flow for Linux (unofficial)
 Codename: stable
-Date: Sat, 05 Dec 2026 00:47:17 UTC
+Date: Wed, 09 Dec 2026 16:24:41 UTC
 Architectures: amd64 arm64
 Components: main
 Description: Unofficial Wispr Flow Linux packages
 MD5Sum:
- 6a0c957ed6265cb5e64a966bda070f60 761 main/binary-amd64/Packages
- 8576f7cc84c4af1703b5e823603936f5 508 main/binary-amd64/Packages.gz
+ 15c7c5d6f2d4d625478a381ef28e3399 761 main/binary-amd64/Packages
+ aaf7eb4ea3871b8050d7c80861036e21 508 main/binary-amd64/Packages.gz
  33bebdc04e8287e7ba714e510a1d678a 152 main/binary-amd64/Release
- c0a825ddcdc79b4c9a859fc185248375 761 main/binary-arm64/Packages
- 883ce4bbbc060ce5832ec5bf113f6a76 507 main/binary-arm64/Packages.gz
+ 60e7dc38419bb2b4df818e0e270e14cd 761 main/binary-arm64/Packages
+ 0d838bd90b0afcaed2b86ccf320fe2fe 507 main/binary-arm64/Packages.gz
  412ca31b3e1789e759c705f9a608cb66 152 main/binary-arm64/Release
 SHA1:
- f90eecdcab0bd720d52090827740e9a2233592ee 761 main/binary-amd64/Packages
- d18d97014e3cfa82091017a67f5d7e228b96e866 508 main/binary-amd64/Packages.gz
+ 375443e7a62ea8e3ce0c4cc7786d14ccfc966f93 761 main/binary-amd64/Packages
+ 8722a95ba45ec1374c1c5ca2c52c79e53468abf0 508 main/binary-amd64/Packages.gz
  6d66a3290d86b75bddcbb284acbe9ee9f5136618 152 main/binary-amd64/Release
- f90b8663d22f7e424f9479d1ecff534bd16c6f14 761 main/binary-arm64/Packages
- c9d5c7f1505b6ebfbf23bc03a61cb164b8e64a03 507 main/binary-arm64/Packages.gz
+ f44e7e2ee4d94437931e40b8002e0d8db400499f 761 main/binary-arm64/Packages
+ a852d9bede90e2e4e620ed26d7b5fd8ba95dbdfa 507 main/binary-arm64/Packages.gz
  ab77f53438167a35e7fea1bc08594cc97b7d84ab 152 main/binary-arm64/Release
 SHA256:
- c6ac4d60499d5dfa8878f07e3ea6c1f9a69ea03e8c0e5505662f641ddc895cc3 761 main/binary-amd64/Packages
- 202d8808a586bd1b246dff5510d32e32bd5d6e0aafd9abf14a85296e8a37b0fa 508 main/binary-amd64/Packages.gz
+ 826fd75e9e413578728bd2639ddf6785ee2af301fd9d0e549bc70833c78ee2ab 761 main/binary-amd64/Packages
+ a910f40be7877f0816e33af4576809bffb16bebc33ba6bd02d0d56dbe37e8528 508 main/binary-amd64/Packages.gz
  1b254ed55b1f89653cec5acbd63fc81146c59a0cc85675bcf6d44fbf01e7f787 152 main/binary-amd64/Release
- 5fde2ec870c35a41fc6259f4b23f5c75e5d9f760448c722187831ccd4cb43b6d 761 main/binary-arm64/Packages
- 255860b36de1c552dd299a6a3deadd0318509e2d6ae0563459465cfddf8b8b1c 507 main/binary-arm64/Packages.gz
+ 36996b5600cdaa46b9f60b802819da858ce23a940d3b9d404dde3fc27c41f3cb 761 main/binary-arm64/Packages
+ de0e32028e905d96fca8c439c9cdf4b9ce274dd048718ee51679c62cee84a1ef 507 main/binary-arm64/Packages.gz
  30dbacec30a5fffb69e559b4cfd8b24ec400d84ba14f8fa50e63bb5c4d262d06 152 main/binary-arm64/Release
