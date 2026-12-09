@@ -12,7 +12,7 @@
 #   file      main | renderer/<name> | renderer/* (every renderer index.js
 #             that reads platform?.isWindows, like the step 3 driver)
 #   kind      F (fixed string) | P (Perl regex, `grep -P`)
-#   expected  N (exactly) | N+ (at least)
+#   expected  N (exactly) | N+ (at least) | legacy/native Linux counts
 #   label     what the literal is, for the report
 #   pattern   the literal or regex; no tabs
 #
@@ -24,8 +24,8 @@ helper-resolver	main	P	0	no upstream Linux arm ahead of the helper resolver	"lin
 helper-env	main	F	1	the helper env object	sentryDSN:
 helper-env	main	F	1	the 4-pipe helper spawn (fd 3)	stdio:["pipe","pipe","pipe","pipe"]
 mac-gates	main	F	1	the Applications-folder path regex	/^(\/Applications|
-mac-gates	main	P	1	the early-out guard before getAppPath	\{if\([\w$]+\.[\w$]+\)return!1;const [\w$]+=[\w$]+\.app\.getAppPath\(\)
-linux-deeplink	main	P	1	the cold-start argv deep-link parse	[(,][\w$]+(?:\.[\w$]+)?\)\{const [\w$]+=[\w$]+\(process\.argv\.find\(
+mac-gates	main	P	1/0	the early-out guard before getAppPath	\{if\([\w$]+\.[\w$]+\)return!1;const [\w$]+=[\w$]+\.app\.getAppPath\(\)
+linux-deeplink	main	P	1/0	the cold-start argv deep-link parse	[(,][\w$]+(?:\.[\w$]+)?\)\{const [\w$]+=[\w$]+\(process\.argv\.find\(
 linux-protocol-registration	main	P	1	the wispr-flow: protocol registration	\.app\.setAsDefaultProtocolClient\(["'`]wispr-flow["'`]\)
 linux-protocol-registration	main	F	1	no other protocol registration	setAsDefaultProtocolClient
 linux-disable-pill-drag	main	F	1	the drag-overlay state log line	[Drag Overlay]: Setting drag overlay state to
@@ -36,9 +36,9 @@ linux-status-picker-anchor	main	F	1	the extension bubble menu log line	Showing e
 linux-status-picker-anchor	main	F	1	the shortcut-join drawer log line	Showing shortcut join drawer
 linux-status-picker-anchor	main	P	2	the DidHide cursor point sent to the status window	\.statusWindow,[\w$]+\.[\w$]+\.DidHide,\{cursorScreenPoint:[\w$]+\.screen\.getCursorScreenPoint\(\)\}
 linux-hub-focusable	main	F	1	the Hub window's preload	"hub","preload.js"
-linux-window-frame	main	P	1	the win32 hidden-title-bar window config	===process\.platform&&Object\.assign\([\w$]+,\{[^{}]*autoHideMenuBar:!0
+linux-window-frame	main	P	1/0	the win32 hidden-title-bar window config	===process\.platform&&Object\.assign\([\w$]+,\{[^{}]*autoHideMenuBar:!0
 linux-early-singleton	main	F	1	upstream's own (late) single-instance lock	requestSingleInstanceLock
-linux-main-shortcut-defaults	main	P	1	the Windows chord map (ctrl+win+space)	\.ctrl,[\w$]+\.win,[\w$]+\.space\]
+linux-main-shortcut-defaults	main	P	1/2	the Windows chord map (ctrl+win+space)	\.ctrl,[\w$]+\.win,[\w$]+\.space\]
 linux-main-shortcut-defaults	main	P	1	the macOS chord map (fn+space)	\.fn,[\w$]+\.space\]
 linux-xdg-data-dir	main	F	1	the macOS app-data dir join	"Library","Application Support","Wispr Flow")
 linux-xdg-data-dir	main	F	1	the macOS logs dir join	"Library","Logs","Wispr Flow")
@@ -58,13 +58,13 @@ linux-renderer-treat-as-windows	renderer/*	F	1+	the per-renderer isWindows bind	
 linux-status-compact	main	P	1	the bottom-centred status-window bounds return	return\{x:[\w$]+\+\([\w$]+-([\w$]+)\)/2,y:[\w$]+\+[\w$]+-([\w$]+),width:\1,height:\2\}
 # linux-status-x11-shape: counted on the shipped 1.6.1209 bytes only; 1.6.1264
 # is not re-counted yet.
-linux-status-x11-shape	main	P	1	the status shape report call with its supported arguments	\.applyReport\([\w$]+,[\w$]+(?:,null!==[\w$]+)?\)
+linux-status-x11-shape	main	P	1/2	the status shape report call with its supported arguments	\.applyReport\([\w$]+,[\w$]+(?:,null!==[\w$]+)?\)
 linux-status-x11-shape	main	F	1	the StatusInputShape malformed-report warning	[StatusInputShape] Rejected malformed renderer rectangle report
 linux-status-x11-shape	main	F	1	the status alpha-poll feature-tour suspend log line	Alpha hit-test poll suspended for feature tour
-linux-status-x11-shape	main	P	1	the status window's Windows-gated shape manager hand-off	\?[\w$]+\.replaceWindow\([\w$]+\):[\w$]+\.setIgnoreMouseEvents\(!0,\{forward:!0\}\)
+linux-status-x11-shape	main	P	1/0	the status window's Windows-gated shape manager hand-off	\?[\w$]+\.replaceWindow\([\w$]+\):[\w$]+\.setIgnoreMouseEvents\(!0,\{forward:!0\}\)
 linux-status-x11-shape	main	F	1	the shape manager's empty-shape fallback	applyShape(this.everEnabled?
 linux-status-x11-shape	main	F	1	the notification EnableMouseEvents channel a clearing toast sends	notification:enableMouseEvents
 # 1297 adds a safeStorage basic_text refusal; exclude this audited optional guard.
-upstream	main	P	4	Linux platform reads excluding the audited credential guard	"linux"===process\.platform(?!&&"basic_text"===)
+upstream	main	P	4/41	Linux platform reads excluding the audited credential guard	"linux"===process\.platform(?!&&"basic_text"===)
 linux-dictation-audio	main	F	1	the dictation status setter	updateDictationStatus: ${
 linux-app-style-fallback	main	P	1	the My Voice generic fallback	return\(([\w$]+)=>\1\.other\?\?\(0,[\w$]+\.IQ\)\(\)\.other\)\(\1\)

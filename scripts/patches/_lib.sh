@@ -33,6 +33,17 @@
 
 PATCH_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Check the actual implementation, also when verifying a repacked asar.
+native_linux_provides() {
+	local marker="$1" file="$2" pattern key found=1
+	while IFS=$'\t' read -r _ _ _ _ _ pattern key; do
+		[[ $key == "$marker" ]] || continue
+		grep -aqP -- "$pattern" "$file" || return 1
+		found=0
+	done < "$PATCH_LIB_DIR/native-linux.tsv"
+	return "$found"
+}
+
 patch_begin() {
 	MARKER="$1"
 	BUNDLE="${2:-}"
@@ -51,6 +62,10 @@ patch_begin() {
 	fi
 	if grep -qF -- "$MARKER" "$BUNDLE"; then
 		echo "Already patched ($MARKER present in $BUNDLE) - nothing to do."
+		exit 0
+	fi
+	if native_linux_provides "$MARKER" "$BUNDLE"; then
+		echo "Upstream supplies $MARKER in $BUNDLE."
 		exit 0
 	fi
 	BACKUP="$BUNDLE.orig"

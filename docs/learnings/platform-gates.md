@@ -301,9 +301,15 @@ grep -n 'isMacOS\|isWindows' tools/beautified/hub.index.js | head
 # 3. main + preload: grep the literals and the tD / H8 flags
 grep -nc '"darwin"\|"win32"\|"linux"' tools/beautified/main.index.js
 
-# 4. the CSS bug: confirm Linux still matches no platform rules
-grep -c '\.linux\b' tools/beautified/hub.index.js   # expect 0
+# 4. check whether upstream now styles the Linux platform class
+grep -c '\.linux\b' tools/beautified/hub.index.js
 ```
 
-If step 4 ever prints non-zero, upstream added Linux CSS and the headline bug may
-be gone — verify before assuming.
+In 1.6.1757 the Windows installer ships Linux chrome styles, a Linux shortcut
+map, and a Linux status shape manager. The port can retain those paths. It
+still needs to select its staged helper and send the first Status rectangle
+report even when the initial scan finds no surfaces.
+[The native Linux checks](../../scripts/patches/native-linux.tsv) identify the
+upstream call sites that satisfy each former patch. Check both the pinned and
+candidate installers with `tests/test-patch-stage.sh <resources>` when those
+sites change.

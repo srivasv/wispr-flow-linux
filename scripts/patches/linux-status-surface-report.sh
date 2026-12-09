@@ -79,7 +79,7 @@ def unique(pattern, text, label):
     return matches[0]
 
 unique(Q + 'flow-bar-hot-area' + Q, source, 'semantic flow-bar reporter')
-anchor = unique(r'(?:const|let|var) ' + ID + '=' + Q + 'data-alpha-catch' + Q,
+anchor = unique(r'(?:const |let |var |,)' + ID + '=' + Q + 'data-alpha-catch' + Q,
                 source, 'Status rectangle collector')
 openers = list(re.finditer(r'\d+\(' + ID + ',' + ID + ',' + ID + r'\)\{'
                           + Q + 'use strict' + Q + ';', source[:anchor.start()]))
@@ -96,9 +96,14 @@ shape = unique('(' + ID + ')=' + Q + 'data-status-window-shape' + Q,
                collector, 'visual surface attribute').group(1)
 event = unique('(' + ID + ')=' + Q + 'status-window-shape-remeasure' + Q,
                collector, 'remeasure event').group(1)
-gate = unique(r'(' + ID + r'\.' + ID + r')&&' + ID + r'\?\.hasAttribute\('
+gate = unique(r'(' + ID + r'(?:\.' + ID + r'|\(\)))&&' + ID + r'\?\.hasAttribute\('
               + re.escape(shape) + r'\)', collector, 'visual surface platform gate').group(1)
-if collector.count(gate) != 3:
+native = gate.endswith('()')
+if native:
+    unique(re.escape(gate[:-2]) + r'=\(\)=>([\w$]+)\.H8\|\|\1\.ig,',
+           collector, 'Windows or Linux visual-surface gate')
+gate_read = re.compile(r'(?<![\w$.])' + re.escape(gate))
+if len(gate_read.findall(collector)) != 3:
     sys.exit('ERROR: expected three matching visual-surface platform reads')
 # The resize callback both scans DOM and forces a report when geometry changes.
 resize = unique(r'(' + ID + r')=\(\)=>\{(' + ID + r')\(\),(' + ID
@@ -111,7 +116,8 @@ initial = unique(r'document\.addEventListener\(' + re.escape(event) + ','
 # Force a report even if all maps start empty (nothing changed during scan).
 collector = (collector[:initial.end()] .removesuffix('()=>') + queue + '(),()=>'
              + collector[initial.end():])
-collector = collector.replace(gate, '(' + gate + '||"linux"===window.electron.platform.os)')
+if not native:
+    collector = gate_read.sub(lambda _: '(' + gate + '||"linux"===window.electron.platform.os)', collector)
 patched = source[:start] + '/*' + marker + '*/' + collector + source[end:]
 with io.open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
     f.write(patched)
@@ -122,6 +128,4 @@ then
 	exit 1
 fi
 patch_verify_marker
-patch_expect_shape -qF '||"linux"===window.electron.platform.os)' \
-	-- 'Linux surface-report gate missing'
 patch_finish "Status renderer reports Linux visible surfaces in $BUNDLE"

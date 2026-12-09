@@ -1,0 +1,16 @@
+# 1.6.1757 native equivalents. Same columns as tripwires.tsv, plus the
+# legacy patch marker each upstream implementation satisfies (- for audit).
+mac-gates	main	P	1	Darwin-only Applications guard	if\(![\w$]+\.tD\)return!1;const [\w$]+=[\w$]+\.app\.getAppPath\(\);if\("production"	mac-gates
+linux-window-frame	main	P	1	non-Mac recorder window config	\}\):Object\.assign\(([\w$]+),\{titleBarStyle:"hidden",frame:!1,autoHideMenuBar:!0\}\);const [\w$]+=new [\w$]+\.BrowserWindow\(\1\)	WISPR_LINUX_FRAMELESS
+linux-hub-focusable	main	P	1	Linux focusable Hub config	"hub","preload\.js"\)[^{};]*\},focusable:[\w$]+\.ig\}	WISPR_LINUX_HUB_FOCUSABLE
+linux-deeplink	main	P	1	Windows or Linux cold-start URL	([\w$]+)\.H8\|\|\1\.ig\)\{const [\w$]+=[\w$]+\(process\.argv\.find\(([\w$]+)=>\2\.startsWith\("wispr-flow:"\)	WISPR_LINUX_DEEPLINK
+linux-main-shortcut-defaults	main	P	1	Linux PTT map selected between Windows and macOS	([\w$]+)=\{\[[\w$]+\]:[\w$]+\.Ptt,\[[\w$]+\(\[([\w$]+)\.ctrl,\2\.shift,\2\.space\]\)\]:[\w$]+\.Popo,[^}]+\},[\w$]+=([\w$]+)\.H8\?[\w$]+:\3\.ig\?\1:[\w$]+	WISPR_LINUX_MAIN_SHORTCUT_DEFAULTS
+linux-status-x11-shape	main	P	1	Windows and Linux attach the status shape manager	([\w$]+)=\(\)=>([\w$]+)\.H8\|\|\2\.ig;.{1,1500}?\1\(\)\?[\w$]+\.replaceWindow\(([\w$]+)\):[\w$]+\(\3\)	WISPR_LINUX_X11_STATUS_SHAPE
+linux-status-x11-shape	main	P	1	Linux status report routed to shape manager	if\([\w$]+\.ig\)\{if\(![\w$]+\.applyReport\(([\w$]+),([\w$]+),null!==[\w$]+\)\)return;\(0,[\w$]+\.[\w$]+\)\([\w$]+,\2\.shapeRects\)	WISPR_LINUX_X11_STATUS_SHAPE
+linux-status-x11-shape	main	P	1	Linux native window shape application	this\.linuxShape\?\?=new [\w$]+,void this\.linuxShape\.apply\(	WISPR_LINUX_X11_STATUS_SHAPE
+linux-renderer-chrome	renderer/hub	P	1+	Linux shares the Windows chrome stylesheet	\.win32 \.([\w$]+),\.linux \.\1\{order:1\}	WISPR_LINUX_WIN32_CHROME
+linux-renderer-treat-as-windows	renderer/*	P	1	distinct Windows and Linux renderer flags	([\w$]+)\?\.platform\?\.isWindows\?\?!1,[\w$]+=\1\?\.platform\?\.isLinux\?\?!1	WISPR_LINUX_RENDERER_ISWIN
+linux-xdg-data-dir	main	P	1	upstream XDG profile root	process\.env\.XDG_CONFIG_HOME\|\|[\w$]+\(\)\.join\([\w$]+\(\)\.homedir\(\),".config"\),"Wispr Flow"\)	WISPR_LINUX_XDG_DATA_DIR
+linux-xdg-data-dir	main	P	1	upstream Linux logs path	\?[\w$]+\(\)\.join\([\w$]+,"logs"\):[\w$]+\(\)\.join\([\w$]+\(\)\.homedir\(\),"Library","Logs","Wispr Flow"\)	WISPR_LINUX_XDG_DATA_DIR
+upstream	main	P	1	Darwin Windows and Linux platform exports	H8:\(\)=>([\w$]+),[^}]+ig:\(\)=>([\w$]+),[^}]+tD:\(\)=>([\w$]+),[^}]+\}\);[^;]+;const \3="darwin"===process\.platform,\1="win32"===process\.platform,\2="linux"===process\.platform	-
+linux-early-singleton	main	P	1	singleton exits before importing Linux services and main	\.app\.requestSingleInstanceLock\(\)\|\|\([^;]*?process\.exit\(0\)\),"linux"===process\.platform&&([\w$]+)\(\d+\)\.[\w$]+\(\),\1\(\d+\)\}\)\(\)	WISPR_LINUX_EARLY_SINGLETON_V1

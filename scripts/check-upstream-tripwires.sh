@@ -64,6 +64,16 @@ _count() {
 	fi
 }
 
+rows=$(cat "$table") || exit 2
+native=false
+if [[ -f $root/main/index.js ]] &&
+	grep -qF 'Running Linux Helper service' "$root/main/index.js"; then
+	native=true
+	if [[ -z ${2:-} ]]; then
+		extra=$(cut -f1-6 "${table%/*}/native-linux.tsv") || exit 2
+		rows+=$'\n'"$extra"
+	fi
+fi
 changed=0
 checked=0
 while IFS=$'\t' read -r patch spec kind expected label pattern; do
@@ -71,6 +81,13 @@ while IFS=$'\t' read -r patch spec kind expected label pattern; do
 	if [[ $kind != F && $kind != P ]]; then
 		echo "ERROR: bad kind '$kind' for $patch: $label" >&2
 		exit 2
+	fi
+	if [[ $expected == */* ]]; then
+		if [[ $native == true ]]; then
+			expected=${expected#*/}
+		else
+			expected=${expected%/*}
+		fi
 	fi
 	if [[ ! $expected =~ ^[0-9]+\+?$ ]]; then
 		echo "ERROR: bad expected count '$expected' for $patch: $label" >&2
@@ -105,7 +122,7 @@ while IFS=$'\t' read -r patch spec kind expected label pattern; do
 			changed=$((changed + 1))
 		fi
 	done <<< "$files"
-done < "$table"
+done <<< "$rows"
 
 if [[ $checked -eq 0 ]]; then
 	echo "ERROR: no tripwires in $table" >&2

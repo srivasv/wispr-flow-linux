@@ -75,8 +75,15 @@ if len(ms) != 1:
 
 m = ms[0]
 o, l, c, d = m['o'], m['l'], m['c'], m['d']
+# The native shape manager already clips X11. Keep the small fallback on
+# native Wayland, where Electron does not implement setShape.
+platform = '"linux"===process.platform'
+if 'this.linuxShape.apply(' in src:
+	platform += ('&&"wayland"===(require("electron").app.commandLine.'
+	             'getSwitchValue("ozone-platform")||'
+	             '(process.env.WAYLAND_DISPLAY?"wayland":"x11"))')
 text = (
-	'return(/*' + marker + '*/"linux"===process.platform)'
+	'return(/*' + marker + '*/' + platform + ')'
 	f'?{{x:{o}+({l}-200)/2,y:{c}+{d}-110,width:200,height:110}}'
 	':' + m.group(0)[len('return'):]
 )
@@ -90,7 +97,7 @@ PY
 # --- Verify the result --------------------------------------------------------
 patch_verify_marker
 patch_expect_shape -qF \
-	'return(/*'"$MARKER"'*/"linux"===process.platform)?{x:' \
+	'return(/*'"$MARKER"'*/"linux"===process.platform' \
 	-- 'compact status-bounds branch not in expected form.'
 
 patch_finish "status window compacted on Linux in $BUNDLE"

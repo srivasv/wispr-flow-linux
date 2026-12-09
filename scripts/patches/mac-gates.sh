@@ -29,6 +29,10 @@ if [[ -z "$BUNDLE" || ! -f "$BUNDLE" ]]; then
   exit 2
 fi
 
+# shellcheck source=scripts/patches/_lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
+native_linux_provides mac-gates "$BUNDLE" && exit 0
+
 python3 - "$BUNDLE" <<'PY'
 import re, sys, shutil, subprocess
 
