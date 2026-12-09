@@ -148,7 +148,7 @@ _table() {
 		[[ $patch == upstream || -f "$SCRIPT_DIR/../scripts/patches/$patch.sh" ]]
 		[[ $spec == main || $spec == 'renderer/*' || $spec == renderer/?* ]]
 		[[ $kind == F || $kind == P ]]
-		[[ $expected =~ ^[0-9]+\+?$ ]]
+		[[ $expected =~ ^[0-9]+\+?(/[0-9]+\+?)?$ ]]
 		[[ -n $label && -n $pattern ]]
 	done < "$SHIPPED"
 	# every patch that carries a marker has at least one tripwire

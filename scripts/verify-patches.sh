@@ -88,6 +88,9 @@ MARKERS=(
   "status-window-visibility: linux always-on-top watchdog|F|WISPR_LINUX_STATUS_VIS_WATCHDOG"
 )
 
+# shellcheck source=scripts/patches/_lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/patches/_lib.sh"
+
 missing=0
 for entry in "${MARKERS[@]}"; do
   label="${entry%%|*}"; rest="${entry#*|}"
@@ -97,7 +100,9 @@ for entry in "${MARKERS[@]}"; do
   else
     found=$(grep -acF -- "$pat" "$ASAR" 2>/dev/null || true)
   fi
-  if [[ "${found:-0}" -ge 1 ]]; then
+  key=$pat
+  [[ $label == mac-gates:* ]] && key=mac-gates
+  if [[ "${found:-0}" -ge 1 ]] || native_linux_provides "$key" "$ASAR"; then
     echo "  OK      $label"
   else
     echo "  MISSING $label" >&2

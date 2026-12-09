@@ -263,3 +263,18 @@ write_fixture() {
 	[[ "$status" -eq 2 ]]
 	[[ "$output" == *'usage:'* ]]
 }
+
+@test "verify: upstream Linux report handling also requires shape application" {
+	local fixture
+	fixture=$(write_fixture x11statusshape)
+	cat >> "$fixture" <<'JS'
+a=()=>M.H8||M.ig;n.setAlwaysOnTop(!0,"screen-saver"),a()?j.replaceWindow(n):fallback(n)
+if(M.ig){if(!j.applyReport(e,t,null!==pulse))return;(0,b.cr)(n,t.shapeRects)}
+JS
+	run "$VERIFY_SH" "$fixture"
+	[[ $status -eq 1 ]]
+	[[ $output == *'MISSING status-x11-shape'* ]]
+	echo 'this.linuxShape??=new d,void this.linuxShape.apply(t,e)' >> "$fixture"
+	run "$VERIFY_SH" "$fixture"
+	[[ $status -eq 0 ]]
+}

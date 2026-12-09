@@ -1053,6 +1053,24 @@ JS
 	fi
 }
 
+@test "helper-resolver: native Linux uses our staged binary and preserves Windows" {
+	cat > "$FIX" <<'JS'
+const log=()=>({info(){}});
+const paths={native:()=>"/vendor/helper"};
+const pick=p=>{return p.ig?(log().info("Running Linux Helper service"),(0,paths.native)()):(log().info("Running packaged Windows Helper service"),"windows.exe")};
+JS
+	run bash "$PATCH_DIR/helper-resolver.sh" "$FIX"
+	[[ $status -eq 0 ]]
+	assert_idempotent "$PATCH_DIR/helper-resolver.sh" "$FIX"
+	cat >> "$FIX" <<'JS'
+process.resourcesPath="/opt/wispr/resources";
+const assert=require("node:assert/strict");
+assert.equal(pick({ig:true}),"/opt/wispr/resources/Release/wispr-flow-linux-helper");
+assert.equal(pick({ig:false}),"windows.exe");
+JS
+	node "$FIX"
+}
+
 @test "helper-resolver: matches the log lines under any string delimiter" {
 	# A bundler swap can re-emit every "literal" as a `literal` (the sibling
 	# project lost four anchors that way). Both developer strings the anchor

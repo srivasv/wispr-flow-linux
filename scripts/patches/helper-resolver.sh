@@ -115,19 +115,28 @@ head = re.compile(
     r'(?=[\w$]+\.[\w$]+\?[\w$]+\.[\w$]+\.isHelperProcessRunningManually\?\('
     + re.escape(LOG) + r'\(\)\.info\(' + Q + r'Running Dev Mac Helper service' + Q + r'\))'
 )
-if len(head.findall(data)) != 1:
-    sys.exit(f"ERROR: expected exactly 1 helper-resolver ternary head, found {len(head.findall(data))}.")
-
-linux_case = (
-    '"linux"===process.platform/*' + marker + '*/?(' + LOG +
+linux_helper = (
+    '(' + LOG +
     '().info("Running packaged Linux Helper service"),'
-    'require("path").join(process.resourcesPath,"Release","wispr-flow-linux-helper")):'
+    'require("path").join(process.resourcesPath,"Release","wispr-flow-linux-helper"))'
 )
-data = head.sub(lambda m: linux_case, data, count=1)
+if 'Running Linux Helper service' in data:
+    # Keep the platform predicate and both other OS arms. Only the packaged
+    # helper path differs from upstream's Linux distribution.
+    native = re.compile(r'(?P<guard>return [\w$]+\.ig\?)\(' + re.escape(LOG) +
+        r'\(\)\.info\("Running Linux Helper service"\),\(0,[\w$]+\.[\w$]+\)\(\)\)')
+    if len(native.findall(data)) != 1:
+        sys.exit("ERROR: expected exactly 1 native Linux helper resolver.")
+    data = native.sub(lambda m: m['guard'] + linux_helper + '/*' + marker + '*/', data)
+else:
+    if len(head.findall(data)) != 1:
+        sys.exit(f"ERROR: expected exactly 1 helper-resolver ternary head, found {len(head.findall(data))}.")
+    linux_case = '"linux"===process.platform/*' + marker + '*/?' + linux_helper + ':'
+    data = head.sub(lambda m: linux_case, data, count=1)
 
 with io.open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
     f.write(data)
-print(f"Patched: derived logger={LOG!r}; Linux case prepended to the resolver ternary.")
+print(f"Patched: derived logger={LOG!r}; Linux resolves the packaged helper.")
 PY
 
 # --- Verify the result --------------------------------------------------------
