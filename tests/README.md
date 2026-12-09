@@ -73,9 +73,9 @@ The AppImage script also runs a **scripted push-to-talk check**
 (`run_dictation_e2e_test`) on its throwaway extraction, right after the
 smoke launch. It swaps the helper for `tests/fake-helper.py`, seeds a scratch
 profile with onboarding complete, and sends key events through the fake's
-control FIFO: right Ctrl + Win must not fire push-to-talk, and left Ctrl +
-Win must log `Handling action from keycodes: ctrl + win` → `Ptt action down`
-→ `startDictation`, in order. That covers the helper's VK codes, the Linux
+control FIFO: right Ctrl with the second key must not fire push-to-talk. Left Ctrl
+with Space (Win on legacy patched bundles) must log the matching shortcut,
+`Ptt action down`, and `startDictation`, in order. That covers the helper's VK codes, the Linux
 shortcut defaults and the action dispatch with no keyboard and no account.
 The profile is never signed in, so the run ends at the app's `SignedOut`
 notification; recording, the transcript and `PasteText` are not covered. To
