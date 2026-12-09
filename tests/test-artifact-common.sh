@@ -385,8 +385,7 @@ run_launch_smoke_test() {
 # fake's control FIFO and reads launcher.log for the app's reaction. The
 # smoke test above proves the helper handshakes; this proves the hotkey path
 # behind it works: KeypressEvent VK codes reach the keyboard service, the
-# Linux shortcut defaults (linux-main-shortcut-defaults.sh) map Ctrl+Win to
-# push-to-talk, and the action starts dictation.
+# default Linux shortcut maps to push-to-talk, and the action starts dictation.
 #
 # The profile is seeded with onboarding complete, because the app refuses an
 # action down before onboarding. It is never signed in, so dictation stops at
@@ -510,11 +509,20 @@ run_dictation_e2e_test() {
 	fi
 	pass "$label e2e: app reached helper-ready with the fake helper"
 
-	# Wrong chord first: right Ctrl (163) + Win must not trigger push-to-talk.
+	# Native Linux defaults to Ctrl+Space. Older bundles use the port's
+	# Windows shortcut map, identified by its patch marker.
+	local key=32 key_name=space
+	if grep -aqF '/*WISPR_LINUX_MAIN_SHORTCUT_DEFAULTS*/' \
+		"$appdir/usr/lib/wispr-flow/resources/app.asar"; then
+		key=91
+		key_name=win
+	fi
+
+	# Right Ctrl (163) with the same second key must not start dictation.
 	# Received-first-key proves the events reached the keyboard service, so
 	# the absence of an action below is a real negative, not a dead pipe.
-	if ! _e2e_send "$ctl" 'press 163' 'press 91' 'sleep 300' \
-		'release 91' 'release 163'; then
+	if ! _e2e_send "$ctl" 'press 163' "press $key" 'sleep 300' \
+		"release $key" 'release 163'; then
 		fail "$label e2e: fake helper's control FIFO never opened"
 		_e2e_finish
 		return
@@ -532,19 +540,19 @@ run_dictation_e2e_test() {
 		return
 	fi
 	if grep -qF 'Ptt action down' "$launcher_log"; then
-		fail "$label e2e: right Ctrl + Win triggered push-to-talk"
+		fail "$label e2e: right Ctrl + $key_name triggered push-to-talk"
 	else
-		pass "$label e2e: right Ctrl + Win does not trigger push-to-talk"
+		pass "$label e2e: right Ctrl + $key_name does not trigger push-to-talk"
 	fi
 
-	# The default chord: left Ctrl (162) then left Win (91), held.
+	# The default chord: left Ctrl (162) then the second key, held.
 	local from
 	from=$(($(wc -l <"$launcher_log") + 1))
-	_e2e_send "$ctl" 'press 162' 'sleep 50' 'press 91' 'sleep 1500' \
-		'release 91' 'release 162'
+	_e2e_send "$ctl" 'press 162' 'sleep 50' "press $key" 'sleep 1500' \
+		"release $key" 'release 162'
 
 	local -a markers=(
-		'[Keyboard Service] Handling action from keycodes: ctrl + win'
+		"[Keyboard Service] Handling action from keycodes: ctrl + $key_name"
 		'Ptt action down. Dictation status: idle'
 		'startDictation. Dictation status: idle. Action source: keyboard'
 	)
@@ -564,11 +572,11 @@ run_dictation_e2e_test() {
 		prev="$line"
 	done
 	if [[ -n $missing ]]; then
-		fail "$label e2e: Ctrl+Win did not reach '$missing' (in order)"
+		fail "$label e2e: Ctrl+$key_name did not reach '$missing' (in order)"
 		tail -n "+$from" "$launcher_log" | grep -vF 'GetDeviceInfo' \
 			| tail -30 >&2
 	else
-		pass "$label e2e: Ctrl+Win -> ctrl + win action -> Ptt down" \
+		pass "$label e2e: Ctrl+$key_name -> shortcut action -> Ptt down" \
 			'-> startDictation, in order'
 	fi
 	_e2e_finish
