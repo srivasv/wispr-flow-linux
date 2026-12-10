@@ -189,13 +189,16 @@ EOF
 
 ICON_PNG="$DIST/resources/assets/logos/wispr-logo.png"     # 256x256 RGBA
 ICON_SVG="$DIST/resources/assets/logos/wispr-flow.svg"
-if [[ -f "$ICON_PNG" ]]; then
-  mkdir -p "$PKGROOT/usr/share/icons/hicolor/256x256/apps"
-  cp "$ICON_PNG" "$PKGROOT/usr/share/icons/hicolor/256x256/apps/$NAME.png"
-fi
+[[ -f "$ICON_PNG" ]] || die "required PNG icon not found at $ICON_PNG"
+mkdir -p "$PKGROOT/usr/share/icons/hicolor/256x256/apps"
+cp "$ICON_PNG" "$PKGROOT/usr/share/icons/hicolor/256x256/apps/$NAME.png"
+
+# Some upstream bundles ship only the PNG icon.
+svg_entry=""
 if [[ -f "$ICON_SVG" ]]; then
-  mkdir -p "$PKGROOT/usr/share/icons/hicolor/scalable/apps"
-  cp "$ICON_SVG" "$PKGROOT/usr/share/icons/hicolor/scalable/apps/$NAME.svg"
+  svg_entry="/usr/share/icons/hicolor/scalable/apps/$NAME.svg"
+  mkdir -p "$PKGROOT${svg_entry%/*}"
+  cp "$ICON_SVG" "$PKGROOT$svg_entry"
 fi
 
 say "input access udev rule (uinput write + /dev/input read)"
@@ -259,7 +262,7 @@ cp -a "$PKGROOT"/. %{buildroot}/
 /usr/lib/$NAME
 /usr/share/applications/$NAME.desktop
 /usr/share/icons/hicolor/256x256/apps/$NAME.png
-/usr/share/icons/hicolor/scalable/apps/$NAME.svg
+$svg_entry
 /usr/lib/udev/rules.d/70-$NAME-uinput.rules
 
 %post
