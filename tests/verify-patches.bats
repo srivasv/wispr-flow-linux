@@ -278,3 +278,19 @@ JS
 	run "$VERIFY_SH" "$fixture"
 	[[ $status -eq 0 ]]
 }
+
+@test "verify: the Hyprland proxy must attach to the shaped window" {
+	local fixture
+	fixture=$(write_fixture x11statusshape)
+	cat >> "$fixture" <<'JS'
+a=()=>M.H8||M.ig;n.show(),a()?(j.replaceWindow(n),M.Zc&&attach(other)):fallback(n)
+if(M.ig){if(!j.applyReport(e,t,null!==pulse))return;(0,b.cr)(n,t.shapeRects)}
+this.linuxShape??=new d,void this.linuxShape.apply(t,e)
+JS
+	run "$VERIFY_SH" "$fixture"
+	[[ $status -eq 1 ]]
+	[[ $output == *'MISSING status-x11-shape'* ]]
+	sed -i 's/attach(other)/attach(n)/' "$fixture"
+	run "$VERIFY_SH" "$fixture"
+	[[ $status -eq 0 ]]
+}

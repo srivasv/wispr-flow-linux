@@ -5,7 +5,7 @@ linux-window-frame	main	P	1	non-Mac recorder window config	\}\):Object\.assign\(
 linux-hub-focusable	main	P	1	Linux focusable Hub config	"hub","preload\.js"\)[^{};]*\},focusable:[\w$]+\.ig\}	WISPR_LINUX_HUB_FOCUSABLE
 linux-deeplink	main	P	1	Windows or Linux cold-start URL	([\w$]+)\.H8\|\|\1\.ig\)\{const [\w$]+=[\w$]+\(process\.argv\.find\(([\w$]+)=>\2\.startsWith\("wispr-flow:"\)	WISPR_LINUX_DEEPLINK
 linux-main-shortcut-defaults	main	P	1	Linux PTT map selected between Windows and macOS	([\w$]+)=\{\[[\w$]+\]:[\w$]+\.Ptt,\[[\w$]+\(\[([\w$]+)\.ctrl,\2\.shift,\2\.space\]\)\]:[\w$]+\.Popo,[^}]+\},[\w$]+=([\w$]+)\.H8\?[\w$]+:\3\.ig\?\1:[\w$]+	WISPR_LINUX_MAIN_SHORTCUT_DEFAULTS
-linux-status-x11-shape	main	P	1	Windows and Linux attach the status shape manager	([\w$]+)=\(\)=>([\w$]+)\.H8\|\|\2\.ig;.{1,1500}?\1\(\)\?[\w$]+\.replaceWindow\(([\w$]+)\):[\w$]+\(\3\)	WISPR_LINUX_X11_STATUS_SHAPE
+linux-status-x11-shape	main	P	1	Windows and Linux attach the status shape manager	([\w$]+)=\(\)=>([\w$]+)\.H8\|\|\2\.ig;.{1,1500}?\1\(\)\?(\()?[\w$]+\.replaceWindow\(([\w$]+)\)(?(3),\2\.Zc&&[\w$]+\(\4\)\)):[\w$]+\(\4\)	WISPR_LINUX_X11_STATUS_SHAPE
 linux-status-x11-shape	main	P	1	Linux status report routed to shape manager	if\([\w$]+\.ig\)\{if\(![\w$]+\.applyReport\(([\w$]+),([\w$]+),null!==[\w$]+\)\)return;\(0,[\w$]+\.[\w$]+\)\([\w$]+,\2\.shapeRects\)	WISPR_LINUX_X11_STATUS_SHAPE
 linux-status-x11-shape	main	P	1	Linux native window shape application	this\.linuxShape\?\?=new [\w$]+,void this\.linuxShape\.apply\(	WISPR_LINUX_X11_STATUS_SHAPE
 linux-renderer-chrome	renderer/hub	P	1+	Linux shares the Windows chrome stylesheet	\.win32 \.([\w$]+),\.linux \.\1\{order:1\}	WISPR_LINUX_WIN32_CHROME
