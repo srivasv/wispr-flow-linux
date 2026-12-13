@@ -1,0 +1,14 @@
+name: Maintainer Edits Request
+
+# Signal opens and reopens without giving fork code a write token.
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'The base repository checks live PR metadata separately.'
