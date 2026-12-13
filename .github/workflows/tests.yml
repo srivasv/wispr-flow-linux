@@ -1,4 +1,4 @@
-name: BATS Tets
+name: BATS Tests
 run-name: |
   BATS: ${{
     github.event_name == 'pull_request' && format('PR #{0} by @{1} - {2}', github.event.pull_request.number, github.actor, github.event.pull_request.title) ||
