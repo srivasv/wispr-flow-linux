@@ -148,7 +148,7 @@ _table() {
 		[[ $patch == upstream || -f "$SCRIPT_DIR/../scripts/patches/$patch.sh" ]]
 		[[ $spec == main || $spec == 'renderer/*' || $spec == renderer/?* ]]
 		[[ $kind == F || $kind == P ]]
-		[[ $expected =~ ^[0-9]+\+?(/[0-9]+\+?)?$ ]]
+		[[ $expected =~ ^[0-9]+\+?(/[0-9]+\+?){0,2}$ ]]
 		[[ -n $label && -n $pattern ]]
 	done < "$SHIPPED"
 	# every patch that carries a marker has at least one tripwire
@@ -158,4 +158,21 @@ _table() {
 		[[ $name == _lib ]] && continue
 		grep -q "^$name	" "$SHIPPED"
 	done
+}
+
+@test "platform counts distinguish legacy, native and Hyprland bundles" {
+	local main="$ROOT/main/index.js"
+	_table 'upstream|main|F|2/3/4|platform reads|isFlag'
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 0 ]]
+	echo 'Running Linux Helper service isFlag' >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 0 ]]
+	echo 'LinuxHyprlandStatusInputProxyDisabled' >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 1 ]]
+	[[ $output == *'expected 4, found 3'* ]]
+	echo 'isFlag' >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 0 ]]
 }

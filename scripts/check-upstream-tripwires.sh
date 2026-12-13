@@ -66,9 +66,13 @@ _count() {
 
 rows=$(cat "$table") || exit 2
 native=false
+proxy=false
 if [[ -f $root/main/index.js ]] &&
 	grep -qF 'Running Linux Helper service' "$root/main/index.js"; then
 	native=true
+	if grep -qF 'LinuxHyprlandStatusInputProxyDisabled' "$root/main/index.js"; then
+		proxy=true
+	fi
 	if [[ -z ${2:-} ]]; then
 		extra=$(cut -f1-6 "${table%/*}/native-linux.tsv") || exit 2
 		rows+=$'\n'"$extra"
@@ -83,10 +87,13 @@ while IFS=$'\t' read -r patch spec kind expected label pattern; do
 		exit 2
 	fi
 	if [[ $expected == */* ]]; then
-		if [[ $native == true ]]; then
-			expected=${expected#*/}
+		IFS=/ read -r legacy linux hyprland <<< "$expected"
+		if [[ $native == false ]]; then
+			expected=$legacy
+		elif [[ $proxy == true && -n $hyprland ]]; then
+			expected=$hyprland
 		else
-			expected=${expected%/*}
+			expected=$linux
 		fi
 	fi
 	if [[ ! $expected =~ ^[0-9]+\+?$ ]]; then

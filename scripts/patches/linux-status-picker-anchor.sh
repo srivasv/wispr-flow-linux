@@ -123,7 +123,9 @@ sites = [
 		+ r'\{\.\.\.(?P<arg>' + ID + r'),')),
 	("E DidHide cursor point", 2, "out", re.compile(
 		fwd('statusWindow', 'DidHide') + r'\{cursorScreenPoint:'
-		+ r'(?P<arg>' + ID + r'\.screen\.getCursorScreenPoint\(\))\}')),
+		# 1.6.1818 uses a Hyprland-aware screen point provider.
+		+ r'(?P<arg>' + ID + r'\.screen\.getCursorScreenPoint\(\)'
+		+ r'|\(0,' + ID + r'\.' + ID + r'\)\(\))\}')),
 ]
 
 found = []

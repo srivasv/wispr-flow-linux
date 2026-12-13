@@ -775,6 +775,22 @@ setTimeout(() => {
 ' "$FIX"
 }
 
+@test "picker-anchor: offsets proxy cursor points and rejects changed calls" {
+	command -v node >/dev/null || skip 'node not installed'
+	[[ "$(uname -s)" == Linux ]] || skip 'the gate is linux-only'
+	write_picker_fixture
+	sed -i 's/i\.screen\.getCursorScreenPoint()/(0,I.E$)(1)/g' "$FIX"
+	echo 'const I={E$:()=>({x:1270,y:1040})};' >> "$FIX"
+	run bash "$PATCH_DIR/linux-status-picker-anchor.sh" "$FIX"
+	[[ $status -eq 1 ]]
+	[[ $output == *"'E DidHide cursor point' site(s), found 0"* ]]
+	sed -i 's/(0,I\.E[$])(1)/(0,I.E$)()/g' "$FIX"
+	bash "$PATCH_DIR/linux-status-picker-anchor.sh" "$FIX"
+	run run_picker_fixture '' 'wayland-0'
+	[[ $status -eq 0 ]]
+	[[ $output == *'status DidHide 70,40'* ]]
+}
+
 @test "picker-anchor: wraps the four forwards and both DidHide points, once each" {
 	write_picker_fixture
 	run bash "$PATCH_DIR/linux-status-picker-anchor.sh" "$FIX"
