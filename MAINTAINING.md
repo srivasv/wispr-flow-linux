@@ -154,26 +154,42 @@ nothing. The next green run closes it.
 4. Merging the fix re-arms the bot, which tags and publishes on its next green
    run. Treat that merge as a release decision.
 
-### Automated patch repair on srivasv/wispr-flow-linux
+### Automated Actions repair on srivasv/wispr-flow-linux
 
-The fork runs `repair-wispr-version.yml` after a failed scheduled or manual
-version check on the current main commit.
+The fork runs `repair-actions.yml` when a workflow fails, times out, cannot
+start, goes stale or requires action.
 
-- Issues track failures independently. The next successful version check
-  closes the `bump-failure` issue. A repair PR only references it.
-- The selector checks the failed step and patch-stage log, matches the
-  current manifest to the failed installer and skips an open repair PR for
-  that digest. Dependency installation and publication errors stay manual.
-- Set the `OPENAI_API_KEY` Actions secret for a dedicated API project and
-  enable Actions PR creation in repository settings. Each eligible failure
-  can incur API charges. Disable the repair workflow to pause those calls.
-- Codex proposes a patch with a read-only GitHub token. A clean runner
-  checks the allowed paths, lint, Bats and the real patch stage on both
-  versions. Only the final job can push a branch and open a PR. It checks
-  the validated Git tree and current base without running the proposed code.
-- Review the platform audit, regression tests and changed anchors before
-  merging. If validation fails, inspect the repair run. No release runs
-  until the normal version check succeeds and pushes a tag.
+- The repair workflow and its `fix/codex-actions-*` branches are excluded.
+  Successful, cancelled and skipped runs do not call Codex. An existing open
+  repair PR for the workflow and commit suppresses a duplicate.
+- Codex reads failed job logs and run metadata from the exact attempt. For
+  startup failures with no jobs it also checks public annotations. Treat
+  this evidence as untrusted. Work from main, never execute fork code or
+  download a failed workflow's artifacts in a privileged job. For outages,
+  permission errors or changes only present on a PR, inspect the diagnosis
+  in the Actions log. A diagnosis without a diff creates no PR.
+- Set `OPENAI_API_KEY` for a dedicated API project. Eligible failures,
+  including PR failures, can incur charges. Disable **Repair GitHub Actions**
+  to pause them. Keep the default token read-only and enable Actions PR
+  creation. For workflow file edits only, set `WORKFLOW_REPAIR_TOKEN` to a
+  fine-grained token restricted to this fork with Contents and Workflows
+  read/write. Without it the proposal remains a downloadable artifact.
+- A clean runner checks the patch, runs lint and Bats, and checks the real
+  installer for changes to the patch pipeline. Only the publisher can push
+  the validated tree and open a PR. It never executes the proposed code.
+  Review the proposed fix before merging. Never replay a release as a test.
+- Version failures retain independent `bump-failure` issue tracking. When a
+  patch regression matches the current manifest, the selector deduplicates
+  by installer digest and validation covers both installers. A changed
+  manifest waits for the next version check. Recovery closes the issue.
+
+### Maintainer edits on fork PRs
+
+The read-only **Maintainer Edits Request** signals opens and reopens.
+**Maintainer Edits Check** runs from the default branch after that signal.
+It uses only live GitHub metadata to check the fork, branch, head SHA and
+permission before commenting and closing. This keeps GitHub's public
+repository restriction on `pull_request_target` in place.
 
 ## The recurring watch
 
