@@ -32,46 +32,10 @@ jobs:
           GITHUB_EVENT_PATH="$RUNNER_TEMP/event.json" bash scripts/maint/select-repair.sh
           grep -q 'pull_request_target' build-linux/repair/failure.log
 
-      - name: Check the Codex credential
+      - name: Stage a fixed comment to test the publication token independently
         if: steps.select.outputs.branch
-        env:
-          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
         run: |
-          if [[ "$HAS_KEY" != true ]]; then
-            echo '::error::Configure the OPENAI_API_KEY repository secret.'
-            exit 1
-          fi
-
-      - name: Prepare the verified upstream bundle
-        if: steps.select.outputs.branch && steps.select.outputs.version
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bats shellcheck codespell p7zip-full
-          source scripts/_common.sh
-          source scripts/setup/installer-pin.sh
-          source scripts/setup/download.sh
-          project_root=$PWD
-          work_dir="$PWD/build-linux"
-          local_exe_path=''
-          fetch_installer
-          extract_installer
-          npx --yes @electron/asar extract extract/nupkg/lib/net45/resources/app.asar build-linux/repair/app
-          git restore scripts/setup/installer-pin.sh
-
-      - name: Diagnose the failed workflow and propose a fix
-        if: steps.select.outputs.branch
-        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1
-        with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
-          model: gpt-5.4
-          permission-profile: ":workspace"
-          safety-strategy: drop-sudo
-          prompt: |
-            This is a controlled authentication test on an isolated branch.
-            In .github/workflows/tests.yml append exactly this single comment line at end of file:
-            # Temporary Codex workflow authentication test 49142545408
-            Do not change anything else. Leave the change uncommitted.
-            Do not use network or credentials. Stop after editing the file.
+          echo '# Temporary Codex workflow authentication test 49142545408' >> .github/workflows/tests.yml
 
       - name: Export the proposal if a repository change is needed
         id: export
