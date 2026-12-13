@@ -32,11 +32,24 @@ if [[ ! -s $dir/jobs.json ]]; then
 		echo 'No public annotation available.' >> "$dir/failure.log"
 fi
 
+# Recent gh versions reject ANSI even when redirected. Only allow it
+# into a private pipe and remove control sequences before saving evidence.
+log_flags=()
+if gh api --help | grep -F -- '--allow-escape-sequences' >/dev/null; then
+	log_flags+=(--allow-escape-sequences)
+fi
+
 # Include the tail of each failed job, bounded even for a release matrix.
 while read -r job; do
 	[[ $job =~ ^[0-9]+$ ]] || exit 1
-	if gh api "$api/jobs/$job/logs" > "$dir/job.log"; then
-		cut -d' ' -f2- "$dir/job.log" > "$dir/stripped.log" || exit 1
+	if gh api "$api/jobs/$job/logs" "${log_flags[@]}" |
+		node -e '
+			const { stripVTControlCharacters } = require("node:util");
+			const lines = require("node:readline").createInterface({
+				input: process.stdin, crlfDelay: Infinity
+			});
+			lines.on("line", line => console.log(stripVTControlCharacters(line)));
+		' | cut -d' ' -f2- > "$dir/stripped.log"; then
 		grep -m1 '^Resolved upstream: ' "$dir/stripped.log" \
 			>> "$dir/failure.log" || true
 		tail -c 64000 "$dir/stripped.log" >> "$dir/failure.log"

@@ -17,11 +17,13 @@ JSON
 #!/usr/bin/env bash
 if [[ $2 == --paginate ]]; then set -- "$1" "$3"; fi
 case "$1 $2" in
+	'api --help') echo '--allow-escape-sequences' ;;
 	"api repos/$GITHUB_REPOSITORY/actions/runs/11/attempts/2/jobs?per_page=100")
 		if [[ -z $NO_JOBS ]]; then
 			echo '{"id":22,"name":"check-version","steps":["Pre-check the bump the way a tag build would"]}'
 		fi ;;
 	"api repos/$GITHUB_REPOSITORY/actions/jobs/22/logs")
+		[[ $3 == --allow-escape-sequences ]] || exit 1
 		cat failure ;;
 	'pr list') echo "${OPEN:-0}" ;;
 	*) exit 1 ;;
@@ -121,4 +123,11 @@ SCRIPT
 	[[ $status -eq 1 && $output == *'Unexpected path'* ]]
 	git restore --staged .
 	bash "$root/scripts/maint/apply-repair.sh" build.diff
+}
+
+@test "repair: allow redirected ANSI logs but keep only plain text evidence" {
+	printf 'timestamp \033[31m[FAIL]\033[0m step 3 exits 0\r\n' >> failure
+	bash "$root/scripts/maint/select-repair.sh"
+	grep -Fxq '[FAIL] step 3 exits 0' build-linux/repair/failure.log
+	grep -Fxq 'version=1.2.3' output
 }
