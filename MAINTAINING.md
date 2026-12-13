@@ -154,6 +154,27 @@ nothing. The next green run closes it.
 4. Merging the fix re-arms the bot, which tags and publishes on its next green
    run. Treat that merge as a release decision.
 
+### Automated patch repair on srivasv/wispr-flow-linux
+
+The fork runs `repair-wispr-version.yml` after a failed scheduled or manual
+version check on the current main commit.
+
+- Issues track failures independently. The next successful version check
+  closes the `bump-failure` issue. A repair PR only references it.
+- The selector checks the failed step and patch-stage log, matches the
+  current manifest to the failed installer and skips an open repair PR for
+  that digest. Dependency installation and publication errors stay manual.
+- Set the `OPENAI_API_KEY` Actions secret for a dedicated API project and
+  enable Actions PR creation in repository settings. Each eligible failure
+  can incur API charges. Disable the repair workflow to pause those calls.
+- Codex proposes a patch with a read-only GitHub token. A clean runner
+  checks the allowed paths, lint, Bats and the real patch stage on both
+  versions. Only the final job can push a branch and open a PR. It checks
+  the validated Git tree and current base without running the proposed code.
+- Review the platform audit, regression tests and changed anchors before
+  merging. If validation fails, inspect the repair run. No release runs
+  until the normal version check succeeds and pushes a tag.
+
 ## The recurring watch
 
 A scheduled agent check across the four repos reports only news: something a
