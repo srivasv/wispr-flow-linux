@@ -17,6 +17,6 @@
 # The sha256 is the one upstream publishes in
 # https://dl.wisprflow.com/wispr-flow/win32/latest.json for this URL.
 #===============================================================================
-WISPR_VERSION='1.6.1785'
-WISPR_INSTALLER_URL='https://dl.wisprflow.com/wispr-flow/win32/x64/Wispr%20Flow%20Setup-v1.6.1785.exe'
-WISPR_INSTALLER_SHA256='76209a3cb703e6b744c020c895b67aca45a999a809b32a1598b763de57dfb752'
+WISPR_VERSION='1.6.1818'
+WISPR_INSTALLER_URL='https://dl.wisprflow.com/wispr-flow/win32/x64/Wispr%20Flow%20Setup-v1.6.1818.exe'
+WISPR_INSTALLER_SHA256='d295521b74f89edb96128ac07b9915b499c8befd7cd51819268ea2b302f2a123'
