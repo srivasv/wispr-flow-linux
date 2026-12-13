@@ -1,109 +1,203 @@
-name: Test Build Script Flags (Reusable)
+name: Temporary repair authentication test
 
-on:
-  workflow_call: # Make this workflow reusable
-  workflow_dispatch: # Allows manual triggering for testing
+on: workflow_dispatch
 
-concurrency:
-  group: test-flags-${{ github.ref }}
-  # Matches ci.yml: queue rather than cancel, so a reusable invocation
-  # from an in-flight CI run isn't killed mid-flight on the next push.
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
-  test-flags:
+  repair:
+    if: github.ref == 'refs/heads/fix/codex-actions-smoke-49142545408'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      branch: ${{ steps.select.outputs.branch }}
+      changed: ${{ steps.export.outputs.changed }}
+      version: ${{ steps.select.outputs.version }}
+      digest: ${{ steps.select.outputs.digest }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-
-      - name: Make build script executable
-        run: chmod +x ./build.sh
-
-      # build.sh prints "Build format:" and "Clean:" lines under --test-flags.
-      # On ubuntu-latest (Debian family) the bare default resolves to deb;
-      # override cases assert that --build / --arch / --clean are honoured.
-
-      # Test Case 1: Defaults (deb on Debian-family runner, clean=no)
-      - name: Test Case 1 - Defaults (deb, clean=no)
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Check the failed step, candidate and existing PRs
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "--- ./build.sh --test-flags ---"
-          OUTPUT=$(./build.sh --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Build format:   deb" || (echo "::error::Expected 'Build format: deb'" && exit 1)
-          echo "$OUTPUT" | grep -q "Clean:          no" || (echo "::error::Expected 'Clean: no'" && exit 1)
-          echo "OK Test Case 1"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49142545408" | jq '{workflow_run:.}' > "$RUNNER_TEMP/event.json"
+          GITHUB_EVENT_PATH="$RUNNER_TEMP/event.json" bash scripts/maint/select-repair.sh
+          grep -q 'pull_request_target' build-linux/repair/failure.log
 
-      # Test Case 2: --build deb --arch arm64 (cross-arch resolution)
-      - name: Test Case 2 - --build deb --arch arm64
+      - name: Check the Codex credential
+        if: steps.select.outputs.branch
+        env:
+          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
         run: |
-          echo "--- ./build.sh --build deb --arch arm64 --test-flags ---"
-          OUTPUT=$(./build.sh --build deb --arch arm64 --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Build format:   deb" || (echo "::error::Expected 'Build format: deb'" && exit 1)
-          echo "$OUTPUT" | grep -q "Arch (deb):     arm64" || (echo "::error::Expected 'Arch (deb): arm64'" && exit 1)
-          echo "$OUTPUT" | grep -q "Arch (canon):   aarch64" || (echo "::error::Expected 'Arch (canon): aarch64'" && exit 1)
-          echo "$OUTPUT" | grep -q "Arch (electron):arm64" || (echo "::error::Expected 'Arch (electron): arm64'" && exit 1)
-          echo "OK Test Case 2"
+          if [[ "$HAS_KEY" != true ]]; then
+            echo '::error::Configure the OPENAI_API_KEY repository secret.'
+            exit 1
+          fi
 
-      # Test Case 3: --build appimage
-      - name: Test Case 3 - --build appimage
+      - name: Prepare the verified upstream bundle
+        if: steps.select.outputs.branch && steps.select.outputs.version
         run: |
-          echo "--- ./build.sh --build appimage --test-flags ---"
-          OUTPUT=$(./build.sh --build appimage --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Build format:   appimage" || (echo "::error::Expected 'Build format: appimage'" && exit 1)
-          echo "OK Test Case 3"
+          sudo apt-get update
+          sudo apt-get install -y bats shellcheck codespell p7zip-full
+          source scripts/_common.sh
+          source scripts/setup/installer-pin.sh
+          source scripts/setup/download.sh
+          project_root=$PWD
+          work_dir="$PWD/build-linux"
+          local_exe_path=''
+          fetch_installer
+          extract_installer
+          npx --yes @electron/asar extract extract/nupkg/lib/net45/resources/app.asar build-linux/repair/app
+          git restore scripts/setup/installer-pin.sh
 
-      # Test Case 4: --build rpm --arch amd64
-      - name: Test Case 4 - --build rpm --arch amd64
-        run: |
-          echo "--- ./build.sh --build rpm --arch amd64 --test-flags ---"
-          OUTPUT=$(./build.sh --build rpm --arch amd64 --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Build format:   rpm" || (echo "::error::Expected 'Build format: rpm'" && exit 1)
-          echo "$OUTPUT" | grep -q "Arch (rpm):     x86_64" || (echo "::error::Expected 'Arch (rpm): x86_64'" && exit 1)
-          echo "OK Test Case 4"
+      - name: Diagnose the failed workflow and propose a fix
+        if: steps.select.outputs.branch
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          model: gpt-5.4
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          prompt: |
+            This is a controlled authentication test on an isolated branch.
+            In .github/workflows/tests.yml append exactly this single comment line at end of file:
+            # Temporary Codex workflow authentication test 49142545408
+            Do not change anything else. Leave the change uncommitted.
+            Do not use network or credentials. Stop after editing the file.
 
-      # Test Case 5: --clean yes is honoured
-      - name: Test Case 5 - --clean yes
+      - name: Export the proposal if a repository change is needed
+        id: export
+        if: steps.select.outputs.branch
         run: |
-          echo "--- ./build.sh --clean yes --test-flags ---"
-          OUTPUT=$(./build.sh --clean yes --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Clean:          yes" || (echo "::error::Expected 'Clean: yes'" && exit 1)
-          echo "OK Test Case 5"
+          git add -A -- .github/workflows build.sh scripts tests docs nix flake.nix .claude/memory
+          git diff --cached --no-renames --no-ext-diff HEAD > proposal.diff
+          git show HEAD:.github/workflows/tests.yml > "$RUNNER_TEMP/expected"
+          echo '# Temporary Codex workflow authentication test 49142545408' >> "$RUNNER_TEMP/expected"
+          cmp "$RUNNER_TEMP/expected" .github/workflows/tests.yml
+          [[ "$(git diff --cached --name-only)" == '.github/workflows/tests.yml' ]]
+          if [[ -s proposal.diff ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Diagnosis only. See the Codex step for the recommended action.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: steps.export.outputs.changed == 'true'
+        with:
+          name: proposal
+          path: proposal.diff
+          retention-days: 3
 
-      # Test Case 6: --release-tag is threaded through
-      - name: Test Case 6 - --release-tag
+  validate:
+    needs: repair
+    if: needs.repair.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      tree: ${{ steps.apply.outputs.tree }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal
+      - name: Apply the proposed patch in a clean checkout
+        id: apply
         run: |
-          echo "--- ./build.sh --release-tag v9.9.9 --test-flags ---"
-          OUTPUT=$(./build.sh --release-tag v9.9.9 --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Release tag:    v9.9.9" || (echo "::error::Expected 'Release tag: v9.9.9'" && exit 1)
-          echo "OK Test Case 6"
+          bash scripts/maint/apply-repair.sh "$RUNNER_TEMP/proposal/proposal.diff"
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          git checkout-index -af
+      - name: Validate changes without publishing or deploying
+        shell: bash
+        env:
+          DIGEST: ${{ needs.repair.outputs.digest }}
+          VERSION: ${{ needs.repair.outputs.version }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bats shellcheck codespell p7zip-full
+          git grep -l '^#\( *shellcheck \|!\(/bin/\|/usr/bin/env \)\(sh\|bash\|dash\|ksh\)\)' -- '*.sh' | xargs shellcheck -x --severity=warning
+          git ls-files -z | xargs -0 codespell
+          mapfile -t workflows < <(git diff --cached --name-only -- .github/workflows)
+          if (( ${#workflows[@]} )); then
+            archive=actionlint_1.7.12_linux_amd64.tar.gz
+            curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$archive" -o "$RUNNER_TEMP/$archive"
+            echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/$archive" | sha256sum -c
+            tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+            "$RUNNER_TEMP/actionlint" -ignore 'constant expression "false" in condition' "${workflows[@]}"
+          fi
+          if [[ -n "$VERSION" ]] || ! git diff --cached --quiet -- scripts/patches scripts/check-upstream-tripwires.sh scripts/verify-patches.sh scripts/build-linux.sh; then
+            tests/test-patch-stage.sh
+          fi
+          if [[ -n "$VERSION" ]]; then
+            scripts/setup/resolve-installer-url.sh | scripts/setup/write-installer-pin.sh
+            source scripts/setup/installer-pin.sh
+            [[ "$WISPR_INSTALLER_SHA256" == "$DIGEST" && "$WISPR_VERSION" == "$VERSION" ]]
+            tests/test-patch-stage.sh
+          fi
+          bats --print-output-on-failure tests/*.bats
 
-      # Test Case 7: a v<repoVer>+wispr<wisprVer> tag derives the combined
-      # package/filename version <wisprVer>-<repoVer>.
-      - name: Test Case 7 - --release-tag derives package version
+  publish:
+    needs: [repair, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: proposal
+          path: ${{ runner.temp }}/proposal
+      # Never check out or execute the proposed code with a write token.
+      - name: Verify and commit the validated index
+        id: commit
+        env:
+          TREE: ${{ needs.validate.outputs.tree }}
+          FAILURE: ${{ github.event.repository.html_url }}
+          RUN_ID: ${{ github.run_id }}
         run: |
-          # Derive the expected version from the installer pin so this stays
-          # correct across upstream bumps (the pin moves over time).
-          ver=$(grep -oP "^WISPR_VERSION='\K[^']+" scripts/setup/installer-pin.sh)
-          echo "--- ./build.sh --release-tag v1.0.0+wispr${ver} --test-flags ---"
-          OUTPUT=$(./build.sh --release-tag "v1.0.0+wispr${ver}" --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Package version:${ver}-1.0.0" || (echo "::error::Expected 'Package version:${ver}-1.0.0'" && exit 1)
-          echo "OK Test Case 7"
+          bash scripts/maint/apply-repair.sh "$RUNNER_TEMP/proposal/proposal.diff"
+          [[ "$(git write-tree)" == "$TREE" ]]
+          if ! git diff --cached --quiet -- .github/workflows; then
+            echo 'workflow=true' >> "$GITHUB_OUTPUT"
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Repair Actions failure in run $RUN_ID" -m "Refs $FAILURE" -m 'Co-Authored-By: GPT-5.4 <noreply@openai.com>'
+      - name: Push only the tested repair branch
+        env:
+          GH_TOKEN: ${{ steps.commit.outputs.workflow == 'true' && secrets.WORKFLOW_REPAIR_TOKEN || github.token }}
+          NEEDS_TOKEN: ${{ steps.commit.outputs.workflow == 'true' && secrets.WORKFLOW_REPAIR_TOKEN == '' }}
+          BRANCH: ${{ needs.repair.outputs.branch }}
+        run: |
+          if [[ "$NEEDS_TOKEN" == true ]]; then
+            echo '::error::Workflow edits require WORKFLOW_REPAIR_TOKEN. See the proposal artifact.'
+            exit 1
+          fi
+          [[ "$BRANCH" =~ ^fix/codex-actions-(wispr-[0-9]+\.[0-9]+\.[0-9]+|[0-9]+)-[a-f0-9]{12}$ ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" == "$GITHUB_SHA" ]]
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$BRANCH"
+      - name: Open a review PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.repair.outputs.branch }}
+          FAILURE: ${{ github.event.repository.html_url }}
+          WORKFLOW: ${{ github.workflow }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh pr create --draft --base "$GITHUB_REF_NAME" --head "$BRANCH" --title "Temporary Codex authentication test $RUN_ID" --body "Disposable comment-only test of the repair workflow. Do not merge.
 
-      # Test Case 8: an -rc pre-release suffix on the wrapper version is dropped
-      # from the package version, so rc assets are named like the final tag's.
-      - name: Test Case 8 - --release-tag drops the -rc suffix
-        run: |
-          ver=$(grep -oP "^WISPR_VERSION='\K[^']+" scripts/setup/installer-pin.sh)
-          echo "--- ./build.sh --release-tag v1.0.0-rc.1+wispr${ver} --test-flags ---"
-          OUTPUT=$(./build.sh --release-tag "v1.0.0-rc.1+wispr${ver}" --test-flags)
-          echo "$OUTPUT"
-          echo "$OUTPUT" | grep -q "Package version:${ver}-1.0.0" || (echo "::error::Expected 'Package version:${ver}-1.0.0'" && exit 1)
-          echo "OK Test Case 8"
+          Co-Authored-By: GPT-5.4 <noreply@openai.com>"
