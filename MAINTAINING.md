@@ -160,14 +160,24 @@ The fork runs `repair-actions.yml` when a workflow fails, times out, cannot
 start, goes stale or requires action.
 
 - The repair workflow and its `fix/codex-actions-*` branches are excluded.
-  Successful, cancelled and skipped runs do not call Codex. An existing open
+  Successful, cancelled and skipped runs skip the API. An existing open
   repair PR for the workflow and commit suppresses a duplicate.
-- Codex reads failed job logs and run metadata from the exact attempt. For
+- The selector reads failed job logs and metadata from the attempt. For
   startup failures with no jobs it also checks public annotations. Treat
   this evidence as untrusted. Work from main, never execute fork code or
   download a failed workflow's artifacts in a privileged job. For outages,
   permission errors or changes only present on a PR, inspect the diagnosis
   in the Actions log. A diagnosis without a diff creates no PR.
+- `scripts/maint/repair.mjs` uses the OpenAI Agents SDK and Responses API.
+  GPT-6 Luna handles routine failures. GPT-6.2 Sol handles verified installer
+  regressions that need coordinated changes to patches, tests and audit notes.
+  The agent can inspect bounded file excerpts and propose edits. It has no
+  shell tool. The limit is eight turns with up to 4,096 output tokens each.
+  SDK tracing and response storage are disabled. Review the diagnosis and
+  token counts in the Actions log.
+- To test the client offline after installing dependencies with Node 22 or
+  newer, run `npm ci --prefix scripts/maint --ignore-scripts` and
+  `node --test scripts/maint/repair.test.mjs`. The tests use mock responses.
 - Set `OPENAI_API_KEY` for a dedicated API project. Eligible failures,
   including PR failures, can incur charges. Disable **Repair GitHub Actions**
   to pause them. Keep the default token read-only and enable Actions PR
