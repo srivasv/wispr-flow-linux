@@ -231,3 +231,17 @@ remain null even when the formatter received context. Verify the running
 helper through `/proc/<pid>/exe`: replacing its installed file does not
 replace a running process. Preserve Flow's existing display-backend arguments
 when restarting; dropping `--ozone-platform=x11` can change Status placement.
+
+## A submitted composer can still expose text
+
+On 2026-12-17, the Claude extension in VS Code left its composer focused
+after submission. Chromium exposed the CSS `:empty::before` prompt as the
+entire editable field. It replaced the last correction in `History.editedText`
+and appeared in the next dictation's `additionalContext.textbox_contents`.
+
+In the isolated Chromium fixture, the textbox has a single static child whose
+name matches the entire field. Typed text keeps the child editable. Generated
+text does not. The helper uses this distinction to report empty context and
+finish observation with the last sampled edit. The `composer_submit` case in
+`edit_observation_test.py` exercises both paths. Edits made and submitted
+between two polls can still be missed.

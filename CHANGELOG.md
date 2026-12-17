@@ -8,6 +8,14 @@ Flow app version is tracked separately by the `+wispr{X.Y.Z}` suffix.
 
 ## [Unreleased]
 
+## [v1.0.37] - 2026-12-17
+
+### Fixed
+
+- Preserve the last observed correction when a Chromium composer displays
+  its prompt after submission. Exclude the prompt from the next dictation's
+  context with helper `v0.1.4-srivas.27` (#47).
+
 ## [v1.0.36] - 2026-12-09
 
 ### Fixed

@@ -91,13 +91,13 @@ let
   helperSrc = fetchFromGitHub {
     owner = "srivasv";
     repo = "helper";
-    rev = "v0.1.4-srivas.26";
-    hash = "sha256-bjxFpZQ/WrBMiTv03iBntXUIHF7jYP/DA8RNDmXUfgQ=";
+    rev = "v0.1.4-srivas.27";
+    hash = "sha256-Ort5wJL5vRUiehIdLtDj7IY7AYLSgrrY3bTLsaGKlL4=";
   };
 
   linux-helper = rustPlatform.buildRustPackage {
     pname = "wispr-flow-linux-helper";
-    version = "0.1.4-srivas.26";
+    version = "0.1.4-srivas.27";
 
     src = helperSrc;
 
