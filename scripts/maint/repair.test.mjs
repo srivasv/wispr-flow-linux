@@ -39,8 +39,12 @@ for (const [candidate, model] of [[false, 'gpt-6-luna'], [true, 'gpt-6.2-sol']])
   test(model + ' uses Responses tools without executing edits', async t => {
     fixture(t);
     const path = '.github/workflows/tests.yml';
+    const limit = candidate ? 16 : 8;
     const items = [
-      {type:'function_call', name:'inspect_file', call_id:'read_1', arguments:JSON.stringify({path, literal:'', offset:0})},
+      ...Array.from({ length: limit - 2 }, (_, i) => ({
+        type: 'function_call', name: 'inspect_file', call_id: 'read_' + i,
+        arguments: JSON.stringify({path, literal:'', offset:0}),
+      })),
       {type:'apply_patch_call', call_id:'edit_1', operation:{type:'update_file', path, diff:'@@\n-name: broken\n+name: fixed'}},
       {type:'message', role:'assistant', content:[{type:'output_text', text:'Fixed name.', annotations:[]}]},
     ];
@@ -51,6 +55,13 @@ for (const [candidate, model] of [[false, 'gpt-6-luna'], [true, 'gpt-6.2-sol']])
       assert.equal(body.store, false);
       assert.deepEqual(body.tools.map(tool => tool.type).sort(), ['apply_patch', 'function']);
       assert.equal(readFileSync(path, 'utf8'), 'name: broken\n');
+      assert.ok(body.instructions.includes(`Turn ${limit - items.length + 1} of ${limit}.`));
+      if (items.length === 1) {
+        assert.equal(body.tool_choice, 'none');
+        assert.match(body.instructions, /without calling tools/);
+      } else {
+        assert.notEqual(body.tool_choice, 'none');
+      }
       const next = items.shift();
       return Response.json({id:'resp_' + items.length, object:'response', status:'completed',
         output:[{id:'item_' + items.length, status:'completed', ...next}],

@@ -148,7 +148,7 @@ _table() {
 		[[ $patch == upstream || -f "$SCRIPT_DIR/../scripts/patches/$patch.sh" ]]
 		[[ $spec == main || $spec == 'renderer/*' || $spec == renderer/?* ]]
 		[[ $kind == F || $kind == P ]]
-		[[ $expected =~ ^[0-9]+\+?(/[0-9]+\+?){0,2}$ ]]
+		[[ $expected =~ ^[0-9]+\+?(/[0-9]+\+?){0,3}$ ]]
 		[[ -n $label && -n $pattern ]]
 	done < "$SHIPPED"
 	# every patch that carries a marker has at least one tripwire
@@ -162,7 +162,7 @@ _table() {
 
 @test "platform counts distinguish legacy, native and Hyprland bundles" {
 	local main="$ROOT/main/index.js"
-	_table 'upstream|main|F|2/3/4|platform reads|isFlag'
+	_table 'upstream|main|F|2/3/4/5|platform reads|isFlag'
 	run "$CHECK" "$ROOT" "$TABLE"
 	[[ $status -eq 0 ]]
 	echo 'Running Linux Helper service isFlag' >> "$main"
@@ -175,4 +175,20 @@ _table() {
 	echo 'isFlag' >> "$main"
 	run "$CHECK" "$ROOT" "$TABLE"
 	[[ $status -eq 0 ]]
+}
+
+@test "front-read bundles require both helper logs and exactly 48 Linux reads" {
+	local main="$ROOT/main/index.js" log='Helper service script path not found'
+	grep -E 'the missing-helper error|Linux platform reads' "$SHIPPED" > "$TABLE"
+	echo 'Running Linux Helper service LinuxHyprlandStatusInputProxyDisabled' > "$main"
+	echo "lastAppFrontRead $log" >> "$main"
+	printf '"linux"===process.platform %.0s' {1..48} >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 1 && $output == *'expected 2, found 1'* ]]
+	echo "$log" >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 0 ]]
+	echo '"linux"===process.platform' >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 1 && $output == *'expected 48, found 49'* ]]
 }

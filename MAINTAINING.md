@@ -172,7 +172,9 @@ start, goes stale or requires action.
   GPT-6 Luna handles routine failures. GPT-6.2 Sol handles verified installer
   regressions that need coordinated changes to patches, tests and audit notes.
   The agent can inspect bounded file excerpts and propose edits. It has no
-  shell tool. The limit is eight turns with up to 4,096 output tokens each.
+  shell tool. Routine repairs get eight turns and verified installer
+  regressions get 16. Each turn allows up to 4,096 output tokens. The agent
+  sees the turn count. The final turn disables tools for the diagnosis.
   SDK tracing and response storage are disabled. Review the diagnosis and
   token counts in the Actions log.
 - To test the client offline after installing dependencies with Node 22 or

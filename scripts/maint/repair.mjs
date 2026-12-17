@@ -86,8 +86,19 @@ export async function repair(client, candidate) {
   setTracingDisabled(true);
   const repo = workspace();
   const model = candidate ? 'gpt-6.2-sol' : 'gpt-6-luna';
+  const maxTurns = candidate ? 16 : 8;
   const agent = new Agent({
-    name: 'Actions repair', instructions,
+    name: 'Actions repair',
+    instructions: ({ usage }, currentAgent) => {
+      const turn = usage.requests + 1;
+      // The SDK snapshots model settings before it asks for instructions.
+      // Disable tools for the next request when only the diagnosis remains.
+      if (turn === maxTurns - 1) currentAgent.modelSettings.toolChoice = 'none';
+      const guidance = turn === maxTurns
+        ? 'Return your diagnosis now without calling tools.'
+        : 'Batch independent reads and edits. Reserve the last turn for diagnosis.';
+      return `${instructions}\nTurn ${turn} of ${maxTurns}. ${guidance}`;
+    },
     model: new OpenAIResponsesModel(client, model),
     modelSettings: {
       store: false, maxTokens: 4096, reasoning: { effort: 'medium' },
@@ -105,7 +116,7 @@ export async function repair(client, candidate) {
   });
   const log = readFileSync('build-linux/repair/failure.log', 'utf8');
   const evidence = log.length > 32000 ? log.slice(0, 8000) + '\n...\n' + log.slice(-24000) : log;
-  const result = await run(agent, JSON.stringify({ files: repo.files, evidence }), { maxTurns: 8 });
+  const result = await run(agent, JSON.stringify({ files: repo.files, evidence }), { maxTurns });
   if (result.interruptions.length || !result.finalOutput) throw Error('Incomplete response');
   const { requests, inputTokens, outputTokens } = result.runContext.usage;
   console.log(JSON.stringify({ model, requests, inputTokens, outputTokens, diagnosis: result.finalOutput }));

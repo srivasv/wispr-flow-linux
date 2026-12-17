@@ -1933,3 +1933,18 @@ JS
 	[[ "$status" -ne 0 ]]
 	cmp "$FIX" "$TEST_TMP/before.js"
 }
+
+@test "native status report may clear rectangles before forwarding the same report" {
+	local pattern prefix
+	pattern=$(awk -F '\t' '$5 == "Linux status report routed to shape manager" {
+		print $6
+	}' "$PATCH_DIR/native-linux.tsv")
+	[[ -n $pattern ]]
+	prefix='if(p.ig){if(!m.applyReport(e,t,null!==w))return;'
+	grep -qP "$pattern" <<< "${prefix}(0,b.cr)(n,t.shapeRects)"
+	grep -qP "$pattern" <<< "${prefix}reset([]),(0,b.cr)(n,t.shapeRects)"
+	run grep -qP "$pattern" <<< "${prefix}reset([]),(0,b.cr)(n,u.shapeRects)"
+	[[ $status -eq 1 ]]
+	run grep -qP "$pattern" <<< "${prefix}reset(t),(0,b.cr)(n,t.shapeRects)"
+	[[ $status -eq 1 ]]
+}
