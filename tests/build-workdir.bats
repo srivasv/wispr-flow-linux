@@ -35,7 +35,7 @@ _previous_workdir() {
 }
 
 # Source build-linux.sh (its main is guarded) and point it at temp trees.
-# RESOURCES_SRC carries one file and no app.asar, so step 2 copies it and
+# RESOURCES_SRC carries a logo and no app.asar, so step 2 copies it and
 # takes its no-asar branch: nothing here needs npx or the network.
 _source_build_linux() {
 	# shellcheck source=scripts/build-linux.sh
@@ -43,8 +43,8 @@ _source_build_linux() {
 	WORK_DIR="$TEST_TMP/build-linux"
 	STAGE="$WORK_DIR/stage"
 	RESOURCES_SRC="$TEST_TMP/resources"
-	mkdir -p "$RESOURCES_SRC/assets"
-	printf 'new' > "$RESOURCES_SRC/assets/logo.png"
+	mkdir -p "$RESOURCES_SRC/assets/logos"
+	printf 'new' > "$RESOURCES_SRC/assets/logos/wispr-logo.png"
 }
 
 # Source build.sh (its main is guarded) with the one global the sync reads.
@@ -82,6 +82,29 @@ _assert_exact_mirror() {
 # step2_stage_resources
 # =============================================================================
 
+@test "step 2: stages the bundled logo at the Linux window icon path" {
+	_source_build_linux
+	step2_stage_resources >/dev/null 2>&1
+	cmp "$STAGE/assets/logos/wispr-logo.png" "$STAGE/wispr.png"
+}
+
+@test "step 2: keeps an upstream window icon" {
+	_source_build_linux
+	printf 'native' > "$RESOURCES_SRC/wispr.png"
+	step2_stage_resources >/dev/null 2>&1
+	[[ $(< "$STAGE/wispr.png") == native ]]
+}
+
+@test "step 2: rejects a missing or empty window icon source" {
+	_source_build_linux
+	: > "$RESOURCES_SRC/assets/logos/wispr-logo.png"
+	run step2_stage_resources
+	[[ $status -ne 0 && $output == *wispr.png* ]]
+	rm "$RESOURCES_SRC/assets/logos/wispr-logo.png"
+	run step2_stage_resources
+	[[ $status -ne 0 && $output == *wispr.png* ]]
+}
+
 @test "step 2: keeps downloads/ and clears every other build output" {
 	_source_build_linux
 	_previous_workdir "$WORK_DIR"
@@ -95,7 +118,7 @@ _assert_exact_mirror() {
 	[[ ! -e $WORK_DIR/app.asar.contents ]]
 	[[ ! -e $WORK_DIR/deb ]]
 	[[ ! -e $WORK_DIR/appimage ]]
-	[[ $(< "$STAGE/assets/logo.png") == 'new' ]]
+	[[ $(< "$STAGE/assets/logos/wispr-logo.png") == 'new' ]]
 }
 
 @test "step 2: only the top-level downloads/ is spared, not a nested one" {
@@ -116,7 +139,7 @@ _assert_exact_mirror() {
 
 	run step2_stage_resources
 	[[ $status -eq 0 ]]
-	[[ -f $STAGE/assets/logo.png ]]
+	[[ -f $STAGE/assets/logos/wispr-logo.png ]]
 }
 
 # =============================================================================

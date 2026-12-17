@@ -210,6 +210,7 @@ stdenvNoCC.mkDerivation {
     # the launcher migration must agree with the XDG path inside the bundle.
     (
       source ${sourceRoot}/scripts/build-linux.sh
+      stage_window_icon "$PWD/stage"
       WORK_DIR="$PWD"
       WEBPACK_MAIN="$PWD/$main_bundle"
       step3_patch_bundle

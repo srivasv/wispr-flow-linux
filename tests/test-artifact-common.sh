@@ -135,6 +135,7 @@ validate_app_contents() {
 	local resources_dir="$1"
 
 	assert_file_exists "$resources_dir/app.asar"
+	assert_file_exists "$resources_dir/wispr.png"
 	assert_dir_exists "$resources_dir/app.asar.unpacked"
 	assert_asar_no_patch_backups "$resources_dir/app.asar"
 
@@ -176,13 +177,8 @@ validate_app_contents() {
 }
 
 # Headless launch smoke test. Boots the packaged app under Xvfb + a private
-# D-Bus session and polls launcher.log for the helper-readiness marker
-# ('Helper service is ready: true' — logged once the unmodified Electron app
-# spawns the clean-room helper and completes the IsReady->ACK handshake; the
-# app reaches live launch). Reaching it proves the asar
-# loaded, the patched helper-resolver picked the Linux branch, the renamed
-# binary set isPackaged=true (migrations ran), and the helper IPC contract is
-# honoured — far more than a structure check.
+# D-Bus session. The helper can answer IsReady before Electron fails to
+# create any windows. Require the status window as well as the handshake.
 #
 # Usage:
 #   run_launch_smoke_test <label> <pkill_match> <run_as> <cmd> [args...]
@@ -316,11 +312,13 @@ run_launch_smoke_test() {
 	_smoke_launch_pid=$!
 
 	local readiness_marker='Helper service is ready: true'
+	local window_marker='Showing status window'
 	local readiness_timeout=45 deadline saw_marker=0
 	deadline=$((SECONDS + readiness_timeout))
 	while ((SECONDS < deadline)); do
 		if [[ -f $launcher_log ]] \
-			&& grep -qF "$readiness_marker" "$launcher_log"; then
+			&& grep -qF "$readiness_marker" "$launcher_log" \
+			&& grep -qF "$window_marker" "$launcher_log"; then
 			saw_marker=1
 			break
 		fi
@@ -329,7 +327,7 @@ run_launch_smoke_test() {
 	done
 
 	if ((saw_marker == 1)); then
-		pass "$label reached helper-ready state under Xvfb"
+		pass "$label started the helper and status window under Xvfb"
 		_smoke_check_backend "$label" "$launcher_log"
 	else
 		local detail exit_code

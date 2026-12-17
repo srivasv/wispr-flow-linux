@@ -41,7 +41,7 @@ Three test surfaces:
 | Surface | Runs | Covers |
 |---|---|---|
 | **bats unit tests** (`tests/*.bats`) | seconds, every push/PR | pure-shell helpers in `launcher-common.sh` and `doctor.sh`; patch scripts against fixtures; the marker verifier |
-| **Artifact tests** (`tests/test-artifact-*.sh`) | per built package, on a tag | deb/rpm/AppImage structure, `--doctor`, headless launch to helper-ready |
+| **Artifact tests** (`tests/test-artifact-*.sh`) | per built package, on a tag | deb/rpm/AppImage structure, `--doctor`, headless launch through helper and status window startup |
 | **Manual VM matrix** ([`tests/README.md`](../../tests/README.md), [`.claude/memory/`](../../.claude/memory/README.md)) | human sweeps | GUI behaviour bats cannot reach: the pill, injection into a real app, PTT |
 
 The unit suite is fast and standalone on purpose: a red "BATS Tests" check
@@ -216,9 +216,9 @@ and waits for it to reach ready:
   `kill -- -PGID`. `setsid` is load-bearing: `xvfb-run`'s own EXIT trap leaves
   Xvfb behind when killed by signal, so only a fresh group reaps the whole
   tree.
-- **Poll a readiness marker, not a flat sleep.** The harness polls
-  `launcher.log` for `Helper service is ready: true` on a 45 s ceiling and a
-  0.5 s tick. Each tick checks the marker *first*, then liveness via
+- **Wait for both startup markers.** The harness polls `launcher.log` for
+  `Helper service is ready: true` and `Showing status window` every 0.5 s
+  for up to 45 s. Each tick checks both markers before checking liveness via
   `kill -0`, so a marker written just before exit still passes. Failure output
   distinguishes "did not reach ready state within Ns" (alive, no marker) from
   "exited before reaching ready state (exit: N)" (died early).
@@ -233,7 +233,13 @@ and waits for it to reach ready:
   whatever it forgot. `_launch_smoke_cleanup` is the single script-scope
   handler, each branch guarded so it is safe however far the script got.
 
-What the marker proves and does not prove matters here. Reaching
+On 1.6.1869 the tray and keyboard service started even when creating the
+Hub and Status windows threw `Failed to load image from path` for
+`resources/wispr.png`. The Windows installer includes the logo under
+`assets/logos/wispr-logo.png`. Staging it at the Linux path restored both
+windows. The status marker catches this failure after the helper handshake.
+
+Reaching
 `Helper service is ready: true` shows the asar loaded, the patched resolver
 took the Linux branch, `isPackaged` was true so migrations ran, and the helper
 completed its handshake. It does **not** show the helper got a usable session
