@@ -40,6 +40,7 @@ mkdir -p "$cache/wispr-flow"
 {
 	echo '[INFO  wispr_flow_linux_helper::backend] injection: X11 (XTEST)'
 	echo 'Helper service is ready: true'
+	echo 'Showing status window'
 } >> "$cache/wispr-flow/launcher.log"
 exit 0
 SHIM
@@ -100,6 +101,12 @@ _write_asar() {
 _assert_reached_sweep() {
 	[[ $_fail_count -eq 0 ]]
 	[[ $_pass_count -eq 2 ]]
+}
+
+@test "run_launch_smoke_test: helper alone cannot prove window startup" {
+	sed -i '/Showing status window/d' "$TEST_TMP/bin/setsid"
+	run_launch_smoke_test 'shim' '' '' true
+	[[ $_fail_count -eq 1 && $_pass_count -eq 0 ]]
 }
 
 @test "run_launch_smoke_test: pkill sweep is skipped when CI is unset" {

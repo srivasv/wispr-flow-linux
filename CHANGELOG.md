@@ -8,6 +8,13 @@ Flow app version is tracked separately by the `+wispr{X.Y.Z}` suffix.
 
 ## [Unreleased]
 
+## [v1.0.38] - 2026-12-17
+
+### Fixed
+
+- Supply the missing Linux window icon so the Hub and dictation status
+  window open after the tray starts on Wispr Flow 1.6.1869 (#49).
+
 ## [v1.0.37] - 2026-12-17
 
 ### Fixed

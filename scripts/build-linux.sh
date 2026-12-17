@@ -201,6 +201,15 @@ DOC
 #===============================================================================
 # Step 2: stage resources + unpack app.asar  [AUTO]
 #===============================================================================
+# Electron opens this file when creating Linux windows, after helper startup.
+stage_window_icon() {
+	local resources="$1"
+	local logo="$resources/assets/logos/wispr-logo.png"
+	[[ -s "$resources/wispr.png" ]] && return 0
+	[[ -s $logo ]] || die "Cannot stage wispr.png: missing or empty $logo"
+	install -m 0644 "$logo" "$resources/wispr.png" || die 'Cannot stage wispr.png'
+}
+
 step2_stage_resources() {
   say "Step 2: stage resources and unpack app.asar"
   # Clear the previous run's outputs but keep downloads/: it caches the
@@ -226,6 +235,7 @@ step2_stage_resources() {
       --exclude 'Release/Wispr Flow Helper.exe' \
       "$RESOURCES_SRC/" "$STAGE/" 2>/dev/null \
       || cp -a "$RESOURCES_SRC/." "$STAGE/"   # fallback if rsync absent
+    stage_window_icon "$STAGE"
   else
     warn "Resources source missing -- skipping copy."
   fi
