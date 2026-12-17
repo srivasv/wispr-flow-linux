@@ -4,44 +4,44 @@ Hash: SHA512
 Origin: wispr-flow-linux
 Label: Wispr Flow for Linux (unofficial)
 Codename: stable
-Date: Thu, 17 Dec 2026 18:34:42 UTC
+Date: Thu, 17 Dec 2026 22:10:16 UTC
 Architectures: amd64 arm64
 Components: main
 Description: Unofficial Wispr Flow Linux packages
 MD5Sum:
- 07d6e8eae4f5c52b007c10648309e5dd 761 main/binary-amd64/Packages
- b3f808543f2d5c35d322c821f92ca261 508 main/binary-amd64/Packages.gz
+ c955d6ddcff7c22f696bd9bcfebe30bd 761 main/binary-amd64/Packages
+ 1d89cb403e6fe035e25cfda8f986ad18 507 main/binary-amd64/Packages.gz
  33bebdc04e8287e7ba714e510a1d678a 152 main/binary-amd64/Release
- 5cf0eeec095a79a852f66aec30860ec9 761 main/binary-arm64/Packages
- 92b4e52bd369ff9eb2ec53ffe207b65c 508 main/binary-arm64/Packages.gz
+ 78540dabdb5211f5f91e105fbe795b5b 761 main/binary-arm64/Packages
+ f770286446d26f80a1d86b6e42fe2ee2 509 main/binary-arm64/Packages.gz
  412ca31b3e1789e759c705f9a608cb66 152 main/binary-arm64/Release
 SHA1:
- 3294b158327fad47d0f9b469a73e1a47c4338e4a 761 main/binary-amd64/Packages
- 45ae039113a247c05fae600625063484d8ccf12b 508 main/binary-amd64/Packages.gz
+ 942ca6bc8154b91b876289d18083b7e33015db2c 761 main/binary-amd64/Packages
+ ee5188bad96e9bdc79ac1a891b943e3788d8ca2f 507 main/binary-amd64/Packages.gz
  6d66a3290d86b75bddcbb284acbe9ee9f5136618 152 main/binary-amd64/Release
- 2f4745d6c31e7608879a812e8ad6d7e5f5afbe58 761 main/binary-arm64/Packages
- 445cd98625da4ddece828586d1a4fd7783a0a8b0 508 main/binary-arm64/Packages.gz
+ bf6b5fa9a32bd6b4e0883cfa90b35421c8bc6660 761 main/binary-arm64/Packages
+ 2b4744465e45c49a5d7c0a8e280fdd91a5e00d9b 509 main/binary-arm64/Packages.gz
  ab77f53438167a35e7fea1bc08594cc97b7d84ab 152 main/binary-arm64/Release
 SHA256:
- 2c4fd3632a1bac7ad50e98dc21b6d7093ab6f155ab9f974b706d9ba10880efaa 761 main/binary-amd64/Packages
- 522bb479f9c907a2fe2e67ff5808f1d84bf990f059c4f8f31593002c6ebad8ab 508 main/binary-amd64/Packages.gz
+ d21b7b5c33947f6ca5bf587b17b0851a4f72da9d389f2c31b65fe0a211b26041 761 main/binary-amd64/Packages
+ 0af5be8f78856f6699511324e4b59a94d27745f45c2949c687f3532f796c6e3f 507 main/binary-amd64/Packages.gz
  1b254ed55b1f89653cec5acbd63fc81146c59a0cc85675bcf6d44fbf01e7f787 152 main/binary-amd64/Release
- 5ed0f5df25e14b5a5a3cb0b261a817ab9a3ecf41a2b90803153259c6aa41c773 761 main/binary-arm64/Packages
- 02e2a289f9a9a9626d2bdbede7fa6080aaffd9493eb44b65385a49433a8e29fa 508 main/binary-arm64/Packages.gz
+ f8a64413aee665d9791cbd65a6540aca48455d004a13205c098e1c20381a6263 761 main/binary-arm64/Packages
+ 27f6eee1b9a584d219821ad3b237370bd5f4740ef0424067e46047f5c3d6ed37 509 main/binary-arm64/Packages.gz
  30dbacec30a5fffb69e559b4cfd8b24ec400d84ba14f8fa50e63bb5c4d262d06 152 main/binary-arm64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEETY73jRQ+BFq6w9KEL8tMRGj+4s4FAmskK0IACgkQL8tMRGj+
-4s5JUQ//U03TvtjNAFb8W61HZT7x0TvUmmHETmDRlsAkVjIdOqE8dSogjRit/M+E
-hKst3fMS0JT4S1f+JmUYegWc9Y6Oh1kF0MGQafO5wctmlJbngLNMQlrhYiTSNkg0
-D1er29S+qdIJAqeicMQeyVSGcejLLfq8Al37h5DoA8wF6S40eoqlOB+apEd9Kxia
-1PcknqIaO0x4SISDbvmc5smFB4LBm2UfZBOBjpcLJlbkZHG2qF5fcOTmzCUfQWZ6
-gK00dADzR68/6MpNxwcS23VgTMQvkqfAy6NhZsc03lZklIbdJ4tmSgndcwzS3jGP
-9P5u/RJ37WldV+8Pof0tFrU4OH19sDyCukXemu7UkSi7Uz/Fssy57IaoOws/hrG6
-e+wd/9iutvlh4YVPGRgdZQYHSwyrMDUtPpjAsI+fpIy0ugE23J24TS9bicQKGxei
-Kf/dhjP/TlEGIxYkhjixni5YBt9vt9dUvHHtaQoRsP5K5X8SCx038IyQe9q1vFLz
-NIepU1hwOeYf6qcufd3Qe8UOo0J1LkqLsS6gIMrGlxNfaFz0ReJc7LXUq74vJU8G
-ZpHQWo4RgW9s4odN75rBe/tw2niAFDJhLJxJ6kD2RzeTJpPoi7OP1cGDk9VoYLtj
-g/KR8YEaj5LlmlReTYuBP2AHK3vgMUaivgjs3TgY8ZLxem4hZcI=
-=9dkW
+iQIzBAEBCgAdFiEETY73jRQ+BFq6w9KEL8tMRGj+4s4FAmskXckACgkQL8tMRGj+
+4s60bA/+L7OyMEg4ai8jrZML2oDgPjyhwr+eNxc+L58n/W9LP50GDNX7EQflU8Po
+Eo0pMErWFxKe5YSwlj1bNcuk7N8lMfIQVWQbiT6tW/nT0Yb4TDEAKTVdq1w6PSZl
+tHPFnZT0Y7BK4T3VALWaNSKPTwSzunXke8t14uar4VNoZCEz1p5C+LLDa8ClXZwv
+UthUR7Gc9T4Pnn024LNQdMhCd8BKsgUeM0IbQmrUUk8L2M2FJVUlHllqvnTwdR76
+xvbXC+sAgmLdT2Mj+kMFRWF7cPkZm2SP/Ze8TV1+KSmqfVF+BVVX2ghwm99Xyw7R
+Axh38A/0k42nvsqVyESCzc3zsXPOgA8QjpdrH5ejgCZO76G6IEQvcndFDom41J0+
+k7CHta0VmJEdpQ5Z5g08MBo/tuweDNzq7Oj50pztolA7/FUIGwgfOKovIIYenIvM
+MDZPT5D7G2b2tve0Pfy7FKShW15copxSOWK/uH88ADScm7UIxgbNP1Vup672yg2p
+EeNFAOOjpwMxL0UAIQsV7e/lIMKvlZHDuLTnoUA19KmR4Q1qJxK+wL5Idky1O7ig
+MrNhsQas8PYxDHyMP8CWlwjptle0EpL+swlGOX/xDc3ugjxIPYUTmdbxVz8QCa+i
+7pt5TFLIGd+aIwRM7+xfkNg43U56R4y4BL/p4VeuAXosZ15vhTk=
+=1aLB
 -----END PGP SIGNATURE-----
