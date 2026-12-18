@@ -65,6 +65,6 @@ linux-status-x11-shape	main	P	1/0	the status window's Windows-gated shape manage
 linux-status-x11-shape	main	F	1	the shape manager's empty-shape fallback	applyShape(this.everEnabled?
 linux-status-x11-shape	main	F	1	the notification EnableMouseEvents channel a clearing toast sends	notification:enableMouseEvents
 # 1297 adds a safeStorage basic_text refusal; exclude this audited optional guard.
-upstream	main	P	4/41/43/48	Linux platform reads excluding the audited credential guard	"linux"===process\.platform(?!&&"basic_text"===)
+upstream	main	P	4/41/43/48/49	Linux platform reads excluding the audited credential guard	"linux"===process\.platform(?!&&"basic_text"===)
 linux-dictation-audio	main	F	1	the dictation status setter	updateDictationStatus: ${
 linux-app-style-fallback	main	P	1	the My Voice generic fallback	return\(([\w$]+)=>\1\.other\?\?\(0,[\w$]+\.IQ\)\(\)\.other\)\(\1\)

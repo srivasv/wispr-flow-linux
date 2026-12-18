@@ -65,16 +65,21 @@ _count() {
 }
 
 rows=$(cat "$table") || exit 2
-native=false
-proxy=false
-front_read=false
+# Slash-separated counts follow the detected bundle tiers in order, with
+# the last supplied count carried forward when a later tier has no override.
+tier=0
 if [[ -f $root/main/index.js ]] &&
 	grep -qF 'Running Linux Helper service' "$root/main/index.js"; then
-	native=true
+	tier=1
 	if grep -qF 'LinuxHyprlandStatusInputProxyDisabled' "$root/main/index.js"; then
-		proxy=true
+		tier=2
 		if grep -qF 'lastAppFrontRead' "$root/main/index.js"; then
-			front_read=true
+			tier=3
+			# 1.6.1882 swaps PTT/Popo in the native Linux shortcut map
+			# under the same toggle. Do not accept 49 on earlier bundles.
+			if grep -qP '([\w$]+)\.tH\?([\w$]+)\.Popo:\2\.Ptt,\[[\w$]+\(\[([\w$]+)\.ctrl,\3\.shift,\3\.space\]\)\]:\1\.tH\?\2\.Ptt:\2\.Popo,' "$root/main/index.js"; then
+				tier=4
+			fi
 		fi
 	fi
 	if [[ -z ${2:-} ]]; then
@@ -91,16 +96,9 @@ while IFS=$'\t' read -r patch spec kind expected label pattern; do
 		exit 2
 	fi
 	if [[ $expected == */* ]]; then
-		IFS=/ read -r legacy linux hyprland front <<< "$expected"
-		if [[ $native == false ]]; then
-			expected=$legacy
-		elif [[ $front_read == true && -n $front ]]; then
-			expected=$front
-		elif [[ $proxy == true && -n $hyprland ]]; then
-			expected=$hyprland
-		else
-			expected=$linux
-		fi
+		IFS=/ read -r -a counts <<< "$expected"
+		index=$(( tier < ${#counts[@]} ? tier : ${#counts[@]} - 1 ))
+		expected=${counts[index]}
 	fi
 	if [[ ! $expected =~ ^[0-9]+\+?$ ]]; then
 		echo "ERROR: bad expected count '$expected' for $patch: $label" >&2
