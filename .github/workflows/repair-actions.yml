@@ -195,9 +195,12 @@ jobs:
           [[ "$BRANCH" =~ ^fix/codex-actions-(wispr-[0-9]+\.[0-9]+\.[0-9]+|[0-9]+)-[a-f0-9]{12}$ ]]
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$BRANCH"
+      # GitHub holds PR checks for approval when GITHUB_TOKEN opens the PR.
+      # Keep that gate for proposals that can change the checks themselves.
       - name: Open a review PR
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_TOKEN: ${{ steps.commit.outputs.workflow != 'true' && secrets.REPAIR_PR_TOKEN || '' }}
           BRANCH: ${{ needs.repair.outputs.branch }}
           FAILURE: ${{ github.event.workflow_run.html_url }}
           WORKFLOW: ${{ github.event.workflow_run.name }}
@@ -207,6 +210,12 @@ jobs:
           if [[ "$WORKFLOW" == 'Check Wispr Flow Version' ]]; then
             issue=$(gh issue list --state open --label bump-failure --author 'github-actions[bot]' --limit 1 --json number --jq '.[0].number // empty') || issue=''
           fi
-          gh pr create --base main --head "$BRANCH" --title "Repair $WORKFLOW (run $RUN_ID)" --body "Proposed fix for [the failed run]($FAILURE). Bats and applicable lint and patch checks passed. Review before merging. ${issue:+Refs #$issue}
+          if [[ -z "$PR_TOKEN" ]]; then
+            echo 'PR checks need approval for workflow edits or a missing REPAIR_PR_TOKEN.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          GH_TOKEN="${PR_TOKEN:-$GH_TOKEN}" gh api "repos/$GITHUB_REPOSITORY/pulls" \
+            -f base=main -f head="$BRANCH" --jq .html_url \
+            -f title="Repair $WORKFLOW (run $RUN_ID)" \
+            -f body="Proposed fix for [the failed run]($FAILURE). Bats and applicable lint and patch checks passed. Review before merging. ${issue:+Refs #$issue}
 
           Co-Authored-By: $MODEL <noreply@openai.com>"

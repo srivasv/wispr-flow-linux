@@ -186,6 +186,12 @@ start, goes stale or requires action.
   creation. For workflow file edits only, set `WORKFLOW_REPAIR_TOKEN` to a
   fine-grained token restricted to this fork with Contents and Workflows
   read/write. Without it the proposal remains a downloadable artifact.
+- For automatic checks, set the Actions secret `REPAIR_PR_TOKEN` to a
+  fine-grained token for this fork with Pull requests read/write. Only
+  the PR creation request uses it. The token owner appears as the author.
+  Workflow edits and repairs without this secret use `GITHUB_TOKEN`, so
+  [GitHub requires approval for PR checks](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+  Approving checks does not merge the repair.
 - A clean runner checks the patch, runs lint and Bats, and checks the real
   installer for changes to the patch pipeline. Only the publisher can push
   the validated tree and open a PR. It never executes the proposed code.
