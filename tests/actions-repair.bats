@@ -131,3 +131,51 @@ SCRIPT
 	grep -Fxq '[FAIL] step 3 exits 0' build-linux/repair/failure.log
 	grep -Fxq 'version=1.2.3' output
 }
+
+@test "repair: merge only the validated head with complete passing checks" {
+	git init -q
+	git -c user.name=test -c user.email=test@example.org commit -qm base --allow-empty
+	export GITHUB_SHA=base GITHUB_STEP_SUMMARY="$PWD/summary"
+	export HEAD_SHA="$(git rev-parse HEAD)"
+	cat > gh <<'SCRIPT'
+#!/usr/bin/env bash
+case "$1 $2" in
+	'pr view') cat pr.json ;;
+	'api repos/srivasv/wispr-flow-linux/commits/main') echo base ;;
+	'api --method')
+		printf '%s\n' "$@" > merge
+		echo '{"merged":true}' ;;
+	*) exit 1 ;;
+esac
+SCRIPT
+	# End the wait after one incomplete poll.
+	printf '#!/usr/bin/env bash\necho "{}" > pr.json\n' > sleep
+	chmod +x gh sleep
+	jq -n --arg head "$HEAD_SHA" '{
+		state:"OPEN", isDraft:false, isCrossRepository:false,
+		baseRefName:"main", headRefOid:$head, mergeStateStatus:"CLEAN",
+		reviews:[], reviewRequests:[],
+		statusCheckRollup: ([
+			"Test Flags Parsing / test-flags",
+			"Shellcheck / Check shell scripts",
+			"Codespell / Check for spelling errors",
+			"BATS Tests / BATS unit tests"
+		] | map({workflowName:"CI", name:., conclusion:"SUCCESS"}) + [
+			{workflowName:"Maintainer Edits Request", name:"request",
+				conclusion:"SUCCESS"},
+			{workflowName:"CI", name:"Create Release", conclusion:"SKIPPED"}
+		])
+	}' > clean.json
+	for change in '.headRefOid="other"' '.isDraft=true' '.reviews=[{}]' 		'.statusCheckRollup=[]' '.statusCheckRollup[0].conclusion="SKIPPED"' 		'.statusCheckRollup[1].conclusion="FAILURE"' 		'.statusCheckRollup[2].conclusion=null' '.mergeStateStatus="DIRTY"'
+	do
+		jq "$change" clean.json > pr.json
+		bash "$root/scripts/maint/merge-repair.sh" 52
+		[[ ! -e merge ]]
+	done
+	cp clean.json pr.json
+	GITHUB_SHA=changed bash "$root/scripts/maint/merge-repair.sh" 52
+	[[ ! -e merge ]]
+	bash "$root/scripts/maint/merge-repair.sh" 52
+	grep -Fxq "sha=$HEAD_SHA" merge
+	grep -Fxq "repos/$GITHUB_REPOSITORY/pulls/52/merge" merge
+}

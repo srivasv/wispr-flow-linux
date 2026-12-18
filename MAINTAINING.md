@@ -46,15 +46,15 @@ the helper itself.
 Everything below is visible to users or hard to undo. An agent working these
 repos prepares it and asks; it never does it on its own.
 
-- Merging to `main` in any repo. In `worker`, a merge **is** a production
-  deploy.
+- Merging to `main` in any repo, except for the validated fork repairs
+  described below. In `worker`, a merge **is** a production deploy.
 - Pushing a tag, dispatching the native-modules publish, or editing a Release.
 - Repo settings, branch protection, secrets and Actions variables
   (`REPO_VERSION`, `WISPR_FLOW_VERSION`).
 - Closing someone else's issue or PR, and posting reviews or comments on their
   behalf.
 
-The one thing that ships without a human is the nightly upstream bump
+The nightly upstream bump can ship without a human
 (`check-wispr-version.yml`, see [D-011](docs/decisions.md)). It only tags after
 bats and the patch-stage test pass on the new installer.
 
@@ -195,7 +195,15 @@ start, goes stale or requires action.
 - A clean runner checks the patch, runs lint and Bats, and checks the real
   installer for changes to the patch pipeline. Only the publisher can push
   the validated tree and open a PR. It never executes the proposed code.
-  Review the proposed fix before merging. Never replay a release as a test.
+  Never replay a release as a test.
+- The publisher can squash its own repair after a scheduled, push or manual
+  run on the fork's current `main`. It waits up to ten minutes for all five
+  PR checks to pass, requires a clean PR without reviews or review requests,
+  checks that main still matches the validated base and pins the merge to
+  the tested commit. Workflow edits, missing PR tokens, PR-triggered failures
+  and repairs that miss these gates stay open for review.
+- A repair merge uses `GITHUB_TOKEN`. The next scheduled version check
+  handles any release. The publisher never tags or dispatches a release.
 - Version failures retain independent `bump-failure` issue tracking. When a
   patch regression matches the current manifest, the selector deduplicates
   by installer digest and validation covers both installers. A changed
