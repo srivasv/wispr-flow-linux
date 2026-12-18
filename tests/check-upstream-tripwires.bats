@@ -12,6 +12,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BATS_TEST_FILENAME}")" && pwd)"
 CHECK="$SCRIPT_DIR/../scripts/check-upstream-tripwires.sh"
 SHIPPED="$SCRIPT_DIR/../scripts/patches/tripwires.tsv"
+NATIVE="$SCRIPT_DIR/../scripts/patches/native-linux.tsv"
 
 setup() {
 	TEST_TMP=$(mktemp -d)
@@ -148,7 +149,7 @@ _table() {
 		[[ $patch == upstream || -f "$SCRIPT_DIR/../scripts/patches/$patch.sh" ]]
 		[[ $spec == main || $spec == 'renderer/*' || $spec == renderer/?* ]]
 		[[ $kind == F || $kind == P ]]
-		[[ $expected =~ ^[0-9]+\+?(/[0-9]+\+?){0,3}$ ]]
+		[[ $expected =~ ^[0-9]+\+?(/[0-9]+\+?){0,4}$ ]]
 		[[ -n $label && -n $pattern ]]
 	done < "$SHIPPED"
 	# every patch that carries a marker has at least one tripwire
@@ -191,4 +192,30 @@ _table() {
 	echo '"linux"===process.platform' >> "$main"
 	run "$CHECK" "$ROOT" "$TABLE"
 	[[ $status -eq 1 && $output == *'expected 48, found 49'* ]]
+}
+
+@test "1.6.1882 native shortcut toggle requires exactly 49 Linux reads" {
+	local main="$ROOT/main/index.js"
+	grep -F 'Linux platform reads' "$SHIPPED" > "$TABLE"
+	awk -F '\t' '$1 == "linux-main-shortcut-defaults"' "$NATIVE" | cut -f1-6 >> "$TABLE"
+	echo 'Running Linux Helper service LinuxHyprlandStatusInputProxyDisabled lastAppFrontRead' > "$main"
+	printf '"linux"===process.platform %.0s' {1..49} >> "$main"
+	printf '\n%s\n' 'linuxMap={[ptt]:p.tH?cmd.Popo:cmd.Ptt,[chord([key.ctrl,key.shift,key.space])]:p.tH?cmd.Ptt:cmd.Popo,[dismiss]:cmd.Dismiss},selected=p.H8?winMap:p.ig?linuxMap:macMap;' >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 0 ]]
+	echo '"linux"===process.platform' >> "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 1 && $output == *'expected 49, found 50'* ]]
+}
+
+@test "native shortcut row accepts the older map but rejects a non-swapping toggle" {
+	local main="$ROOT/main/index.js"
+	local selector='selected=p.H8?winMap:p.ig?linuxMap:macMap;'
+	awk -F '\t' '$1 == "linux-main-shortcut-defaults"' "$NATIVE" | cut -f1-6 > "$TABLE"
+	echo "linuxMap={[ptt]:cmd.Ptt,[chord([key.ctrl,key.shift,key.space])]:cmd.Popo,[dismiss]:cmd.Dismiss},$selector" > "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 0 ]]
+	echo "linuxMap={[ptt]:p.tH?cmd.Popo:cmd.Ptt,[chord([key.ctrl,key.shift,key.space])]:p.tH?cmd.Popo:cmd.Ptt,[dismiss]:cmd.Dismiss},$selector" > "$main"
+	run "$CHECK" "$ROOT" "$TABLE"
+	[[ $status -eq 1 && $output == *'Linux PTT map selected between Windows and macOS: expected 1, found 0'* ]]
 }
