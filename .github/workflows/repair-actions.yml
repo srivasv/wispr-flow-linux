@@ -153,8 +153,10 @@ jobs:
       MODEL: ${{ needs.repair.outputs.version && 'GPT-6.2 Sol' || 'GPT-6 Luna' }}
     needs: [repair, validate]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
+      checks: read
+      statuses: read
       contents: write
       pull-requests: write
       issues: read
@@ -197,7 +199,8 @@ jobs:
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$BRANCH"
       # GitHub holds PR checks for approval when GITHUB_TOKEN opens the PR.
       # Keep that gate for proposals that can change the checks themselves.
-      - name: Open a review PR
+      - name: Open a repair PR
+        id: pr
         env:
           GH_TOKEN: ${{ github.token }}
           PR_TOKEN: ${{ steps.commit.outputs.workflow != 'true' && secrets.REPAIR_PR_TOKEN || '' }}
@@ -213,9 +216,27 @@ jobs:
           if [[ -z "$PR_TOKEN" ]]; then
             echo 'PR checks need approval for workflow edits or a missing REPAIR_PR_TOKEN.' >> "$GITHUB_STEP_SUMMARY"
           fi
-          GH_TOKEN="${PR_TOKEN:-$GH_TOKEN}" gh api "repos/$GITHUB_REPOSITORY/pulls" \
-            -f base=main -f head="$BRANCH" --jq .html_url \
+          number=$(GH_TOKEN="${PR_TOKEN:-$GH_TOKEN}" gh api "repos/$GITHUB_REPOSITORY/pulls" \
+            -f base=main -f head="$BRANCH" --jq .number \
             -f title="Repair $WORKFLOW (run $RUN_ID)" \
-            -f body="Proposed fix for [the failed run]($FAILURE). Bats and applicable lint and patch checks passed. Review before merging. ${issue:+Refs #$issue}
+            -f body="Proposed fix for [the failed run]($FAILURE). Bats and applicable lint and patch checks passed. ${issue:+Refs #$issue}
 
-          Co-Authored-By: $MODEL <noreply@openai.com>"
+          Co-Authored-By: $MODEL <noreply@openai.com>")
+          echo "Opened PR #$number"
+          if [[ -n "$PR_TOKEN" ]]; then
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Never auto-merge a proposal based on contributor-controlled PR logs.
+      - name: Merge a clean repair from a trusted main run
+        if: >-
+          steps.pr.outputs.number && steps.commit.outputs.workflow != 'true' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_sha == github.sha &&
+          contains(fromJSON('["schedule","push","workflow_dispatch"]'),
+                   github.event.workflow_run.event)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: bash scripts/maint/merge-repair.sh "$NUMBER"
