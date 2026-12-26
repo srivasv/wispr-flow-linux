@@ -12,7 +12,7 @@
 # has two platform gaps on Linux:
 #
 #   * shapeRects (the visual-only surfaces: the idle pill's own shape, the
-#     hover tooltip, the language pill) are only filled when upstream's
+#     hover tooltip, the language pill) in older bundles are only filled when the
 #     platform flag says Windows, and the collector's selector omits
 #     data-status-window-shape on Linux, so those elements are never even
 #     scanned; and
@@ -30,7 +30,7 @@
 #   * contains the developer string "flow-bar-hot-area" (the Status renderer's
 #     own surface registration) exactly once,
 #   * declares `const s="data-alpha-catch"` (the click-through attribute),
-#   * reads the platform flag `i.H8` exactly three times inside the collector:
+#   * reads the visual-surface gate exactly three times inside the collector:
 #     the remeasure dispatcher, the per-element shape test, and the initial
 #     scan's selector; and
 #   * registers `status-window-shape-remeasure` then scans once.
@@ -42,12 +42,12 @@
 #
 # THE PATCH
 # ---------
-# 1. Each of the three platform-flag reads becomes
+# 1. For Windows-only gates each of the three reads becomes
 #      (<flag>||"linux"===window.electron.platform.os)
 #    so Linux fills shapeRects from the same elements Windows does and scans
 #    for them. The idle pill's hot area (registered through upstream's own
 #    hook into rects) is platform-neutral and is reported on Linux unchanged.
-# 2. The initial scan is followed by the report queue's flush
+# 2. After the scan and optional registration, flush the queue
 #    (`<queue>(),()=>`), so the shim receives one report even when the window
 #    maps with no surfaces.
 #
@@ -111,11 +111,16 @@ resize = unique(r'(' + ID + r')=\(\)=>\{(' + ID + r')\(\),(' + ID
                 + r',\1\)', collector, 'resize report callback')
 queue = resize.group(3)
 initial = unique(r'document\.addEventListener\(' + re.escape(event) + ','
-                 + ID + r',!0\),(' + ID + r')\(\),\(\)=>',
-                 collector, 'initial surface scan')
+                 + ID + r',!0\),(?P<scan>' + ID + r')\(\),'
+                 + r'(?:(?P<registry>' + ID + r')\.add\((?P=scan)\),)?'
+                 + r'(?=\(\)=>)', collector, 'initial surface scan')
+# Since 1.6.1959 viewport changes reuse the scan until cleanup.
+if initial['registry']:
+    unique(r'^\(\)=>\{' + ID + r'=!0,' + re.escape(initial['registry'])
+           + r'\.delete\(' + re.escape(initial['scan']) + r'\),',
+           collector[initial.end():], 'surface scan cleanup')
 # Force a report even if all maps start empty (nothing changed during scan).
-collector = (collector[:initial.end()] .removesuffix('()=>') + queue + '(),()=>'
-             + collector[initial.end():])
+collector = collector[:initial.end()] + queue + '(),' + collector[initial.end():]
 if not native:
     collector = gate_read.sub(lambda _: '(' + gate + '||"linux"===window.electron.platform.os)', collector)
 patched = source[:start] + '/*' + marker + '*/' + collector + source[end:]

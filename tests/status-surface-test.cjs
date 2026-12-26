@@ -34,7 +34,7 @@ vm.runInContext(fs.readFileSync(process.argv[2], 'utf8') + '\nglobalThis.collect
 const exportsObject = {};
 function load(id) {
     if (id === 81794) return {useLayoutEffect: fn => fn(), useEffect: fn => fn()};
-    if (id === 56961) return {H8: false};
+    if (id === 56961) return {H8: false, ig: true};
     if (id === 26291) return {EB: {ReportAlphaCatchRects: 'report'}};
     if (id === 82889) return {$: (_channel, _await, payload) => reports.push(payload)};
     throw Error('Unexpected fixture dependency ' + id);

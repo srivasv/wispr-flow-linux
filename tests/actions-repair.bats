@@ -75,6 +75,7 @@ SCRIPT
 	mkdir -p scripts/patches tests
 	echo 'exit 1' > scripts/patches/example.sh
 	echo 'example' > tests/example.bats
+	echo 'module.exports = {}' > tests/example.cjs
 	git add scripts/patches tests
 	git diff --cached > valid.diff
 	echo 'bad' >> scripts/setup/installer-pin.sh

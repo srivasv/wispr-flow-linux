@@ -47,6 +47,7 @@ while IFS= read -r -d '' file; do
 			end
 		' || exit 1
 	elif [[ ! $file =~ ^(scripts|tests)/[a-zA-Z0-9_./-]+\.(sh|js|tsv|bats)$ &&
+		! $file =~ ^tests/[a-zA-Z0-9_./-]+\.cjs$ &&
 		! $file =~ ^(build\.sh|flake\.nix|nix/[a-z0-9_./-]+\.nix)$ &&
 		! $file =~ ^docs/[a-zA-Z0-9_./-]+\.md$ &&
 		! $file =~ ^\.claude/memory/wispr-[0-9.]+-audit\.md$ ]]; then
