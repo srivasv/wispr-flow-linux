@@ -45,6 +45,39 @@ JS
 	cmp "$FIX.before" "$FIX"
 }
 
+# Model the newer collector's native platform gate and scan registration
+# without including the shipped renderer bundle.
+registered_scan_fixture() {
+	sed \
+		-e 's/i\.H8\(&&\|?\)/P()\1/g' \
+		-e 's/const s="data-alpha-catch"/const P=()=>i.H8||i.ig,s="data-alpha-catch"/' \
+		-e 's/;let h=!1/;const R=new Set;let h=!1/' \
+		-e 's/document.addEventListener(c,u,!0),n(),()=>{a=!0,/document.addEventListener(c,u,!0),n(),R.add(n),()=>{a=!0,R.delete(n),/' \
+		"$BATS_TEST_DIRNAME/fixtures/status-surface.js"
+}
+
+@test "surface-report preserves the Linux gate and registered scan" {
+	registered_scan_fixture > "$FIX"
+	bash "$PATCH_DIR/linux-status-surface-report.sh" "$FIX"
+	grep -qF 'P=()=>i.H8||i.ig,' "$FIX"
+	[[ $(grep -cF 'window.electron.platform.os' "$FIX") -eq 0 ]]
+	grep -qF 'n(),R.add(n),b(),()=>{a=!0,R.delete(n),' "$FIX"
+	run node "$BATS_TEST_DIRNAME/status-surface-test.cjs" "$FIX"
+	[[ $status -eq 0 ]]
+	cp "$FIX" "$FIX.before"
+	bash "$PATCH_DIR/linux-status-surface-report.sh" "$FIX"
+	cmp "$FIX.before" "$FIX"
+}
+
+@test "surface-report rejects mismatched scan cleanup" {
+	registered_scan_fixture | sed 's/R.delete(n)/R.delete(u)/' > "$FIX"
+	cp "$FIX" "$FIX.before"
+	run bash "$PATCH_DIR/linux-status-surface-report.sh" "$FIX"
+	[[ $status -ne 0 ]]
+	[[ $output == *'expected one surface scan cleanup, found 0'* ]]
+	cmp "$FIX.before" "$FIX"
+}
+
 @test "surface-report rejects unrelated renderer without modifying it" {
 	printf 'const renderer = "unrelated";\n' > "$FIX"
 	cp "$FIX" "$FIX.before"
